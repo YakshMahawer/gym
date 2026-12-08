@@ -3,13 +3,21 @@
 import React from "react";
 import { Printer, Download } from "lucide-react";
 
-export function PrintButton({ receiptId }: { receiptId?: string }) {
+export function PrintButton({
+  receiptId,
+  receiptNo,
+}: {
+  receiptId?: string;
+  receiptNo?: string;
+}) {
+  const downloadFilename = `Concept1Gym_Invoice_${receiptNo || receiptId}.pdf`;
+
   return (
     <div className="flex items-center gap-2">
       {receiptId && (
         <a
           href={`/api/receipt/${encodeURIComponent(receiptId)}/pdf`}
-          download={`Concept1Gym_Invoice_${receiptId}.pdf`}
+          download={downloadFilename}
           className="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs transition"
           title="Download official PDF receipt"
         >

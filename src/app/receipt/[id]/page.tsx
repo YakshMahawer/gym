@@ -25,15 +25,28 @@ export default async function PublicReceiptPage({ params }: ReceiptPageProps) {
   }
 
   if (!payment) {
+    // 1. Try exact primary key lookup first (guarantees 100% exact match without collision)
+    payment = await prisma.payment.findUnique({
+      where: { id: decodedId },
+      include: {
+        member: true,
+        subscription: true,
+        ptSubscription: true,
+      },
+    });
+  }
+
+  if (!payment) {
+    // 2. Fallback to receiptNo for legacy bookmarks / printed URLs
     payment = await prisma.payment.findFirst({
       where: {
         OR: [
-          { id: decodedId },
           { receiptNo: decodedId },
           { receiptNo: decodedId.padStart(5, "0") },
           { receiptNo: `REC-${decodedId}` },
         ],
       },
+      orderBy: { paymentDate: "desc" },
       include: {
         member: true,
         subscription: true,
@@ -91,7 +104,7 @@ export default async function PublicReceiptPage({ params }: ReceiptPageProps) {
           </div>
         </div>
 
-        <PrintButton receiptId={payment.receiptNo} />
+        <PrintButton receiptId={payment.id} receiptNo={payment.receiptNo} />
       </div>
 
       {/* Main Printable Payment Receipt Card */}

@@ -307,7 +307,9 @@ export async function sendReceiptWhatsAppAction(paymentId: string) {
     process.env.APP_URL ||
     process.env.NEXT_PUBLIC_APP_URL ||
     "https://www.concept1gym.com";
-  const pdfUrl = `${origin}/api/receipt/${encodeURIComponent(payment.receiptNo)}/pdf`;
+  // CRITICAL: Always use payment.id (unique primary key) so that Fast2SMS fetches the EXACT member's receipt
+  // and never risks collision or cross-contamination from duplicate receipt numbers.
+  const pdfUrl = `${origin}/api/receipt/${encodeURIComponent(payment.id)}/pdf`;
   const memberFirstName = getFirstName(member);
   const variables = [memberFirstName];
 

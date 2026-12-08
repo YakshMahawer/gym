@@ -223,21 +223,34 @@ export async function getReceiptPdfBuffer(identifier: string): Promise<{
 } | null> {
   const decoded = decodeURIComponent(identifier).trim();
 
-  const payment = await prisma.payment.findFirst({
-    where: {
-      OR: [
-        { id: decoded },
-        { receiptNo: decoded },
-        { receiptNo: decoded.padStart(5, "0") },
-        { receiptNo: `REC-${decoded}` },
-      ],
-    },
+  // 1. Try exact primary key lookup first (guarantees 100% exact match without collision)
+  let payment = await prisma.payment.findUnique({
+    where: { id: decoded },
     include: {
       member: true,
       subscription: true,
       ptSubscription: true,
     },
   });
+
+  // 2. Fallback to receiptNo for legacy or external receipt links
+  if (!payment) {
+    payment = await prisma.payment.findFirst({
+      where: {
+        OR: [
+          { receiptNo: decoded },
+          { receiptNo: decoded.padStart(5, "0") },
+          { receiptNo: `REC-${decoded}` },
+        ],
+      },
+      orderBy: { paymentDate: "desc" },
+      include: {
+        member: true,
+        subscription: true,
+        ptSubscription: true,
+      },
+    });
+  }
 
   if (!payment) return null;
 

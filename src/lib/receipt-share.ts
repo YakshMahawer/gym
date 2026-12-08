@@ -1,6 +1,7 @@
 import { formatINR, formatRS, formatDate, formatInvoiceNo, getFirstName } from "@/lib/utils";
 
 export interface ReceiptData {
+  id?: string;
   receiptNo: string;
   paymentDate: string | Date;
   amount: number;
@@ -84,7 +85,8 @@ export function formatWhatsAppReceiptText(receipt: ReceiptData): string {
     origin = window.location.origin;
   }
 
-  const receiptUrl = `${origin}/receipt/${encodeURIComponent(receipt.receiptNo)}`;
+  const targetId = receipt.id || receipt.receiptNo;
+  const receiptUrl = `${origin}/receipt/${encodeURIComponent(targetId)}`;
 
   return (
     `*CONCEPT 1 GYM - PAYMENT RECEIPT* 🏋️‍♂️\n\n` +

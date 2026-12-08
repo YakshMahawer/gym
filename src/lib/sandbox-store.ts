@@ -2091,13 +2091,14 @@ class SandboxStore {
     const decoded = decodeURIComponent(idOrNo).trim();
     const pad5 = decoded.padStart(5, "0");
 
-    const payment = data.payments.find(
-      (p) =>
-        p.id === decoded ||
-        p.receiptNo === decoded ||
-        p.receiptNo === pad5 ||
-        p.receiptNo === `REC-${decoded}`
-    );
+    const payment =
+      data.payments.find((p) => p.id === decoded) ||
+      data.payments.find(
+        (p) =>
+          p.receiptNo === decoded ||
+          p.receiptNo === pad5 ||
+          p.receiptNo === `REC-${decoded}`
+      );
 
     if (!payment) return null;
 
