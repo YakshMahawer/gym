@@ -41,6 +41,7 @@ interface DashboardDataProps {
       totalAmount: number;
       startDate: Date;
       endDate: Date;
+      type?: "MEMBERSHIP" | "PT";
       member: {
         id: string;
         memberId: string;
@@ -105,6 +106,11 @@ export function DashboardClient({ data }: DashboardDataProps) {
     id: string;
     name: string;
     amount: number;
+    membershipDue: number;
+    ptDue: number;
+    paymentType: "MEMBERSHIP_FEE" | "PERSONAL_TRAINING";
+    subscriptionId?: string;
+    ptId?: string;
   } | null>(null);
 
   // Follow-up WhatsApp modal state
@@ -116,8 +122,22 @@ export function DashboardClient({ data }: DashboardDataProps) {
     scheduledWhatsApp?: any;
   } | null>(null);
 
-  const handleOpenPayment = (memberId: string, name: string, dueAmount: number) => {
-    setSelectedDueMember({ id: memberId, name, amount: dueAmount });
+  const handleOpenPayment = (sub: DashboardDataProps["data"]["dueSubscriptions"][number]) => {
+    const memberDues = data.dueSubscriptions.filter((d) => d.member.id === sub.member.id);
+    const membershipItem = memberDues.find((d) => d.type !== "PT");
+    const ptItem = memberDues.find((d) => d.type === "PT");
+    const isPT = sub.type === "PT";
+
+    setSelectedDueMember({
+      id: sub.member.id,
+      name: sub.member.fullName,
+      amount: sub.dueAmount,
+      membershipDue: membershipItem?.dueAmount || 0,
+      ptDue: ptItem?.dueAmount || 0,
+      paymentType: isPT ? "PERSONAL_TRAINING" : "MEMBERSHIP_FEE",
+      subscriptionId: membershipItem?.id,
+      ptId: ptItem?.id,
+    });
     setPaymentModalOpen(true);
   };
 
@@ -407,7 +427,18 @@ export function DashboardClient({ data }: DashboardDataProps) {
                       </div>
 
                       <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
-                        <span>Plan: <strong className="font-semibold text-slate-700">{sub.planName}</strong></span>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                              sub.type === "PT"
+                                ? "bg-indigo-50 text-indigo-700"
+                                : "bg-slate-100 text-slate-700"
+                            }`}
+                          >
+                            {sub.type === "PT" ? "PT" : "Membership"}
+                          </span>
+                          <span className="font-semibold text-slate-700">{sub.planName}</span>
+                        </div>
                         <span>Till: {formatDate(sub.endDate)}</span>
                       </div>
 
@@ -415,7 +446,9 @@ export function DashboardClient({ data }: DashboardDataProps) {
                         <a
                           href={`https://wa.me/91${sub.member.phone}?text=Hi%20${encodeURIComponent(
                             sub.member.fullName
-                          )},%20gentle%20reminder%20regarding%20your%20pending%20membership%20due%20of%20Rs.${
+                          )},%20gentle%20reminder%20regarding%20your%20pending%20${
+                            sub.type === "PT" ? "PT" : "membership"
+                          }%20due%20of%20Rs.${
                             sub.dueAmount
                           }.%20Kindly%20clear%20at%20your%20earliest%20convenience.`}
                           target="_blank"
@@ -427,9 +460,7 @@ export function DashboardClient({ data }: DashboardDataProps) {
                         </a>
 
                         <button
-                          onClick={() =>
-                            handleOpenPayment(sub.member.id, sub.member.fullName, sub.dueAmount)
-                          }
+                          onClick={() => handleOpenPayment(sub)}
                           className="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold shadow-xs active:bg-slate-800"
                         >
                           Collect Due
@@ -467,7 +498,18 @@ export function DashboardClient({ data }: DashboardDataProps) {
                             </span>
                           </td>
                           <td className="py-3 px-3 font-medium text-slate-600">
-                            {sub.planName}
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className={`text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 ${
+                                  sub.type === "PT"
+                                    ? "bg-indigo-50 text-indigo-700"
+                                    : "bg-slate-100 text-slate-700"
+                                }`}
+                              >
+                                {sub.type === "PT" ? "PT" : "Membership"}
+                              </span>
+                              <span>{sub.planName}</span>
+                            </div>
                           </td>
                           <td className="py-3 px-3 text-slate-600">
                             {formatINR(sub.totalAmount)}
@@ -485,9 +527,11 @@ export function DashboardClient({ data }: DashboardDataProps) {
                               <a
                                 href={`https://wa.me/91${sub.member.phone}?text=Hi%20${encodeURIComponent(
                                   sub.member.fullName
-                                )},%20gentle%20reminder%20regarding%20your%20pending%20membership%20due%20of%20Rs.${
+                                )},%20gentle%20reminder%20regarding%20your%20pending%20${
+                                  sub.type === "PT" ? "PT" : "membership"
+                                }%20due%20of%20Rs.${
                                   sub.dueAmount
-                                }.\x20Kindly%20clear%20at%20your%20earliest%20convenience.`}
+                                }.%20Kindly%20clear%20at%20your%20earliest%20convenience.`}
                                 target="_blank"
                                 rel="noreferrer"
                                 className="px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-700 rounded-md text-xs font-medium inline-flex items-center gap-1 border border-slate-200 transition"
@@ -497,9 +541,7 @@ export function DashboardClient({ data }: DashboardDataProps) {
                               </a>
 
                               <button
-                                onClick={() =>
-                                  handleOpenPayment(sub.member.id, sub.member.fullName, sub.dueAmount)
-                                }
+                                onClick={() => handleOpenPayment(sub)}
                                 className="px-3 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-semibold transition"
                               >
                                 Collect
@@ -1140,6 +1182,12 @@ export function DashboardClient({ data }: DashboardDataProps) {
           prefillMemberId={selectedDueMember.id}
           prefillMemberName={selectedDueMember.name}
           prefillDueAmount={selectedDueMember.amount}
+          prefillMembershipDue={selectedDueMember.membershipDue}
+          prefillPtDue={selectedDueMember.ptDue}
+          prefillPaymentType={selectedDueMember.paymentType}
+          prefillSubscriptionId={selectedDueMember.subscriptionId}
+          prefillPtId={selectedDueMember.ptId}
+          isDueCollection={true}
           onSuccess={() => {
             router.refresh();
           }}

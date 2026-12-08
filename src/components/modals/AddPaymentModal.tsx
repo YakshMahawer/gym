@@ -15,7 +15,22 @@ interface AddPaymentModalProps {
   prefillMemberId?: string;
   prefillMemberName?: string;
   prefillDueAmount?: number;
-  membersList?: Array<{ id: string; fullName: string; memberId: string; dueAmount?: number }>;
+  prefillMembershipDue?: number;
+  prefillPtDue?: number;
+  prefillPaymentType?: "MEMBERSHIP_FEE" | "PERSONAL_TRAINING";
+  prefillSubscriptionId?: string;
+  prefillPtId?: string;
+  isDueCollection?: boolean;
+  membersList?: Array<{
+    id: string;
+    fullName: string;
+    memberId: string;
+    dueAmount?: number;
+    membershipDue?: number;
+    ptDue?: number;
+    subscriptionId?: string;
+    ptId?: string;
+  }>;
 }
 
 export function AddPaymentModal({
@@ -25,10 +40,18 @@ export function AddPaymentModal({
   prefillMemberId,
   prefillMemberName,
   prefillDueAmount,
+  prefillMembershipDue,
+  prefillPtDue,
+  prefillPaymentType,
+  prefillSubscriptionId,
+  prefillPtId,
+  isDueCollection = false,
   membersList = [],
 }: AddPaymentModalProps) {
   const { isSuperUser, isAdmin } = useAuth();
   const canSendWhatsApp = isSuperUser || isAdmin;
+
+  const dueMode = isDueCollection || Boolean(prefillMemberId);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,26 +60,111 @@ export function AddPaymentModal({
   const [sendingWa, setSendingWa] = useState(false);
   const [waSentSuccess, setWaSentSuccess] = useState(false);
 
+  const resolveInitialType = (): "MEMBERSHIP_FEE" | "PERSONAL_TRAINING" => {
+    if (prefillPaymentType) return prefillPaymentType;
+    if ((prefillMembershipDue || 0) > 0) return "MEMBERSHIP_FEE";
+    if ((prefillPtDue || 0) > 0) return "PERSONAL_TRAINING";
+    return "MEMBERSHIP_FEE";
+  };
+
+  const resolveDueForType = (
+    type: string,
+    mDue?: number,
+    pDue?: number,
+    fallback?: number
+  ): number => {
+    if (type === "PERSONAL_TRAINING") {
+      return pDue !== undefined ? pDue : fallback || 0;
+    }
+    if (type === "MEMBERSHIP_FEE") {
+      return mDue !== undefined ? mDue : fallback || 0;
+    }
+    return 0;
+  };
+
+  const initialType = resolveInitialType();
+  const initialAmount = resolveDueForType(
+    initialType,
+    prefillMembershipDue,
+    prefillPtDue,
+    prefillDueAmount
+  );
+
   const [formData, setFormData] = useState<AddPaymentInput>({
     memberId: prefillMemberId || "",
-    amount: prefillDueAmount || 0,
+    subscriptionId: initialType === "MEMBERSHIP_FEE" ? prefillSubscriptionId : undefined,
+    ptId: initialType === "PERSONAL_TRAINING" ? prefillPtId : undefined,
+    amount: initialAmount,
     paymentDate: new Date().toISOString().split("T")[0],
     paymentMethod: "UPI",
-    paymentType: "DUE_CLEARANCE",
+    paymentType: initialType,
     notes: "",
   });
 
   useEffect(() => {
-    if (prefillMemberId) {
-      setFormData((prev) => ({
-        ...prev,
-        memberId: prefillMemberId,
-        amount: prefillDueAmount || prev.amount,
-      }));
-    }
-  }, [prefillMemberId, prefillDueAmount]);
+    if (!isOpen) return;
+    const nextType = resolveInitialType();
+    const nextAmount = resolveDueForType(
+      nextType,
+      prefillMembershipDue,
+      prefillPtDue,
+      prefillDueAmount
+    );
+    setFormData((prev) => ({
+      ...prev,
+      memberId: prefillMemberId || prev.memberId || "",
+      subscriptionId: nextType === "MEMBERSHIP_FEE" ? prefillSubscriptionId : undefined,
+      ptId: nextType === "PERSONAL_TRAINING" ? prefillPtId : undefined,
+      paymentType: nextType,
+      amount: prefillMemberId ? nextAmount : prev.amount,
+    }));
+  }, [
+    isOpen,
+    prefillMemberId,
+    prefillDueAmount,
+    prefillMembershipDue,
+    prefillPtDue,
+    prefillPaymentType,
+    prefillSubscriptionId,
+    prefillPtId,
+  ]);
 
   if (!isOpen) return null;
+
+  const selectedListMember = !prefillMemberId
+    ? membersList.find((m) => m.id === formData.memberId)
+    : undefined;
+
+  const currentMembershipDue = prefillMemberId
+    ? prefillMembershipDue
+    : selectedListMember?.membershipDue ?? selectedListMember?.dueAmount;
+  const currentPtDue = prefillMemberId ? prefillPtDue : selectedListMember?.ptDue;
+
+  const handlePaymentTypeChange = (nextType: string) => {
+    const nextSubId =
+      nextType === "MEMBERSHIP_FEE"
+        ? prefillSubscriptionId || selectedListMember?.subscriptionId
+        : undefined;
+    const nextPtId =
+      nextType === "PERSONAL_TRAINING"
+        ? prefillPtId || selectedListMember?.ptId
+        : undefined;
+
+    let nextAmount = formData.amount;
+    if (nextType === "MEMBERSHIP_FEE" && currentMembershipDue !== undefined) {
+      nextAmount = currentMembershipDue > 0 ? currentMembershipDue : 0;
+    } else if (nextType === "PERSONAL_TRAINING" && currentPtDue !== undefined) {
+      nextAmount = currentPtDue > 0 ? currentPtDue : 0;
+    }
+
+    setFormData({
+      ...formData,
+      paymentType: nextType,
+      subscriptionId: nextSubId,
+      ptId: nextPtId,
+      amount: nextAmount,
+    });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -119,8 +227,9 @@ export function AddPaymentModal({
         {/* Minimal Header */}
         <div className="px-6 py-4 flex items-center justify-between border-b border-slate-100">
           <div>
-            <h3 className="font-bold text-base text-slate-900">Record Payment</h3>
-            <p className="text-xs text-slate-400">Collect fee, PT charge, or miscellaneous payment</p>
+            <h3 className="font-bold text-base text-slate-900">
+              {dueMode ? "Collect Due" : "Record Payment"}
+            </h3>
           </div>
           <button
             onClick={handleClose}
@@ -191,33 +300,54 @@ export function AddPaymentModal({
                 Member <span className="text-red-500">*</span>
               </label>
               {prefillMemberName ? (
-                <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 flex items-center justify-between">
+                <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 flex items-center justify-between gap-2">
                   <span>{prefillMemberName}</span>
-                  {prefillDueAmount !== undefined && (
-                    <span className="text-xs text-rose-600 font-bold">
-                      Pending: {formatRS(prefillDueAmount)}
-                    </span>
-                  )}
+                  <div className="flex items-center gap-2 text-xs font-bold">
+                    {formData.paymentType === "PERSONAL_TRAINING" ? (
+                      currentPtDue !== undefined && currentPtDue > 0 ? (
+                        <span className="text-rose-600">PT Due: {formatRS(currentPtDue)}</span>
+                      ) : prefillDueAmount ? (
+                        <span className="text-rose-600">Due: {formatRS(prefillDueAmount)}</span>
+                      ) : null
+                    ) : currentMembershipDue !== undefined && currentMembershipDue > 0 ? (
+                      <span className="text-rose-600">Fee Due: {formatRS(currentMembershipDue)}</span>
+                    ) : prefillDueAmount ? (
+                      <span className="text-rose-600">Due: {formatRS(prefillDueAmount)}</span>
+                    ) : null}
+                  </div>
                 </div>
               ) : (
                 <select
                   value={formData.memberId}
                   onChange={(e) => {
                     const selected = membersList.find((m) => m.id === e.target.value);
+                    const mDue = selected?.membershipDue ?? selected?.dueAmount ?? 0;
+                    const pDue = selected?.ptDue ?? 0;
+                    const nextType = mDue > 0 ? "MEMBERSHIP_FEE" : pDue > 0 ? "PERSONAL_TRAINING" : formData.paymentType;
                     setFormData({
                       ...formData,
                       memberId: e.target.value,
-                      amount: selected?.dueAmount || formData.amount,
+                      paymentType: nextType,
+                      subscriptionId: nextType === "MEMBERSHIP_FEE" ? selected?.subscriptionId : undefined,
+                      ptId: nextType === "PERSONAL_TRAINING" ? selected?.ptId : undefined,
+                      amount: nextType === "PERSONAL_TRAINING" ? pDue || formData.amount : mDue || formData.amount,
                     });
                   }}
                   className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 bg-white"
                 >
                   <option value="">-- Choose Member --</option>
-                  {membersList.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.fullName} ({m.memberId}) {m.dueAmount ? `- Due: Rs. ${m.dueAmount}` : ""}
-                    </option>
-                  ))}
+                  {membersList.map((m) => {
+                    const mDue = m.membershipDue ?? m.dueAmount ?? 0;
+                    const pDue = m.ptDue ?? 0;
+                    const parts: string[] = [];
+                    if (mDue > 0) parts.push(`Fee: Rs. ${mDue}`);
+                    if (pDue > 0) parts.push(`PT: Rs. ${pDue}`);
+                    return (
+                      <option key={m.id} value={m.id}>
+                        {m.fullName} ({m.memberId}){parts.length ? ` - ${parts.join(" | ")}` : ""}
+                      </option>
+                    );
+                  })}
                 </select>
               )}
             </div>
@@ -241,7 +371,47 @@ export function AddPaymentModal({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            {dueMode && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Due Type</label>
+                <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-lg">
+                  <button
+                    type="button"
+                    onClick={() => handlePaymentTypeChange("MEMBERSHIP_FEE")}
+                    className={`py-1.5 px-3 rounded-md text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
+                      formData.paymentType === "MEMBERSHIP_FEE"
+                        ? "bg-white text-slate-900 shadow-2xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <span>Membership Fee</span>
+                    {currentMembershipDue !== undefined && currentMembershipDue > 0 && (
+                      <span className="text-[10px] font-bold text-rose-600">
+                        {formatRS(currentMembershipDue)}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handlePaymentTypeChange("PERSONAL_TRAINING")}
+                    className={`py-1.5 px-3 rounded-md text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
+                      formData.paymentType === "PERSONAL_TRAINING"
+                        ? "bg-white text-slate-900 shadow-2xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <span>PT</span>
+                    {currentPtDue !== undefined && currentPtDue > 0 && (
+                      <span className="text-[10px] font-bold text-rose-600">
+                        {formatRS(currentPtDue)}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className={dueMode ? "" : "grid grid-cols-2 gap-3"}>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Payment Mode</label>
                 <select
@@ -257,37 +427,35 @@ export function AddPaymentModal({
                 </select>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Payment Type</label>
-                <select
-                  value={formData.paymentType}
-                  onChange={(e) => setFormData({ ...formData, paymentType: e.target.value })}
-                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 bg-white font-medium"
-                >
-                  <option value="DUE_CLEARANCE">Due Clearance</option>
-                  <option value="MEMBERSHIP_FEE">Gym Membership</option>
-                  <option value="PERSONAL_TRAINING">Personal Training (PT)</option>
-                  <option value="OTHER">Others (Diet / Locker / Misc)</option>
-                </select>
-              </div>
+              {!dueMode && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Payment Type</label>
+                  <select
+                    value={formData.paymentType}
+                    onChange={(e) => handlePaymentTypeChange(e.target.value)}
+                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 bg-white font-medium"
+                  >
+                    <option value="MEMBERSHIP_FEE">Membership Fee</option>
+                    <option value="PERSONAL_TRAINING">PT</option>
+                    <option value="OTHER">Others</option>
+                  </select>
+                </div>
+              )}
             </div>
 
             {formData.paymentType === "OTHER" && (
               <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-1">
                 <label className="block text-xs font-bold text-amber-900">
-                  Item Description / Reason <span className="text-red-500">*</span>
+                  Item / Description <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Dietitian Plan, Locker Rental, Supplement, etc."
+                  placeholder="e.g. Diet Plan, Locker..."
                   value={formData.notes || ""}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                   className="w-full px-3 py-2 text-xs sm:text-sm border border-amber-200 rounded-lg focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/20 bg-white font-medium text-slate-900"
                 />
-                <p className="text-[10px] text-amber-700">
-                  This description will appear as the line item on the customer receipt.
-                </p>
               </div>
             )}
 

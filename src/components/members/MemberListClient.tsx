@@ -54,6 +54,10 @@ export function MemberListClient({ members }: MemberListClientProps) {
     id: string;
     name: string;
     dueAmount: number;
+    membershipDue: number;
+    ptDue: number;
+    subscriptionId?: string;
+    ptId?: string;
   } | null>(null);
 
   const now = new Date();
@@ -199,8 +203,23 @@ export function MemberListClient({ members }: MemberListClientProps) {
     setCurrentPage(1);
   };
 
-  const handleOpenPayment = (memberId: string, fullName: string, due: number) => {
-    setSelectedMember({ id: memberId, name: fullName, dueAmount: due });
+  const handleOpenPayment = (
+    memberId: string,
+    fullName: string,
+    membershipDue: number,
+    ptDue: number,
+    subscriptionId?: string,
+    ptId?: string
+  ) => {
+    setSelectedMember({
+      id: memberId,
+      name: fullName,
+      dueAmount: membershipDue + ptDue,
+      membershipDue,
+      ptDue,
+      subscriptionId,
+      ptId,
+    });
     setPaymentModalOpen(true);
   };
 
@@ -625,9 +644,18 @@ export function MemberListClient({ members }: MemberListClientProps) {
                       </div>
 
                       {totalDue > 0 ? (
-                        <span className="text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md">
-                          Due: {formatINR(totalDue)}
-                        </span>
+                        <div className="flex flex-col items-end gap-0.5">
+                          {subDue > 0 && (
+                            <span className="text-[11px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md">
+                              Fee: {formatINR(subDue)}
+                            </span>
+                          )}
+                          {ptDue > 0 && (
+                            <span className="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md">
+                              PT: {formatINR(ptDue)}
+                            </span>
+                          )}
+                        </div>
                       ) : (
                         <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
                           Paid
@@ -727,7 +755,16 @@ export function MemberListClient({ members }: MemberListClientProps) {
 
                       {totalDue > 0 && (
                         <button
-                          onClick={() => handleOpenPayment(member.id, member.fullName, totalDue)}
+                          onClick={() =>
+                            handleOpenPayment(
+                              member.id,
+                              member.fullName,
+                              subDue,
+                              ptDue,
+                              activeSub?.id,
+                              latestPT?.id
+                            )
+                          }
                           className="py-1.5 px-3 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold shadow-xs active:bg-rose-800"
                         >
                           Collect
@@ -855,10 +892,19 @@ export function MemberListClient({ members }: MemberListClientProps) {
                         {/* Payment Status */}
                         <td className="py-3 px-4">
                           {totalDue > 0 ? (
-                            <span className="text-[11px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md inline-block">
-                              Due: {formatINR(totalDue)}
-                            </span>
-                          ) : !activeSub ? (
+                            <div className="flex flex-col items-start gap-1">
+                              {subDue > 0 && (
+                                <span className="text-[11px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md inline-block">
+                                  Fee Due: {formatINR(subDue)}
+                                </span>
+                              )}
+                              {ptDue > 0 && (
+                                <span className="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md inline-block">
+                                  PT Due: {formatINR(ptDue)}
+                                </span>
+                              )}
+                            </div>
+                          ) : !activeSub && !latestPT ? (
                             <span className="text-[11px] font-medium text-slate-500 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md inline-block">
                               Unassigned
                             </span>
@@ -883,7 +929,16 @@ export function MemberListClient({ members }: MemberListClientProps) {
                               </Link>
                             ) : totalDue > 0 ? (
                               <button
-                                onClick={() => handleOpenPayment(member.id, member.fullName, totalDue)}
+                                onClick={() =>
+                                  handleOpenPayment(
+                                    member.id,
+                                    member.fullName,
+                                    subDue,
+                                    ptDue,
+                                    activeSub?.id,
+                                    latestPT?.id
+                                  )
+                                }
                                 className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-semibold transition"
                               >
                                 Collect
@@ -959,6 +1014,11 @@ export function MemberListClient({ members }: MemberListClientProps) {
           prefillMemberId={selectedMember.id}
           prefillMemberName={selectedMember.name}
           prefillDueAmount={selectedMember.dueAmount}
+          prefillMembershipDue={selectedMember.membershipDue}
+          prefillPtDue={selectedMember.ptDue}
+          prefillSubscriptionId={selectedMember.subscriptionId}
+          prefillPtId={selectedMember.ptId}
+          isDueCollection={true}
           onSuccess={() => {
             router.refresh();
           }}

@@ -910,7 +910,12 @@ class SandboxStore {
 
     const payments = data.payments
       .filter((p) => p.memberId === member.id)
-      .sort((a, b) => new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime());
+      .sort((a, b) => new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime())
+      .map((p) => ({
+        ...p,
+        subscription: p.subscriptionId ? subscriptions.find((s) => s.id === p.subscriptionId) || null : null,
+        ptSubscription: p.ptId ? ptSubscriptions.find((pt) => pt.id === p.ptId) || null : null,
+      }));
 
     return {
       ...member,
@@ -1223,18 +1228,31 @@ class SandboxStore {
 
     let targetSubId = input.subscriptionId;
     let targetPtId = input.ptId;
+    const normalizedType = input.paymentType || (targetPtId ? "PERSONAL_TRAINING" : "MEMBERSHIP_FEE");
 
-    if (input.paymentType === "OTHER") {
+    if (normalizedType === "OTHER") {
       targetSubId = null;
       targetPtId = null;
-    } else if (!targetSubId && !targetPtId) {
-      const subWithDue = data.subscriptions.find((s) => s.memberId === input.memberId && s.dueAmount > 0);
-      if (subWithDue) {
-        targetSubId = subWithDue.id;
-      } else {
+    } else if (normalizedType === "PERSONAL_TRAINING") {
+      targetSubId = null;
+      if (!targetPtId) {
         const ptWithDue = data.ptSubscriptions.find((pt) => pt.memberId === input.memberId && pt.dueAmount > 0);
         if (ptWithDue) {
           targetPtId = ptWithDue.id;
+        } else {
+          const latestPt = data.ptSubscriptions.find((pt) => pt.memberId === input.memberId);
+          if (latestPt) targetPtId = latestPt.id;
+        }
+      }
+    } else {
+      targetPtId = null;
+      if (!targetSubId) {
+        const subWithDue = data.subscriptions.find((s) => s.memberId === input.memberId && s.dueAmount > 0);
+        if (subWithDue) {
+          targetSubId = subWithDue.id;
+        } else {
+          const latestSub = data.subscriptions.find((s) => s.memberId === input.memberId);
+          if (latestSub) targetSubId = latestSub.id;
         }
       }
     }
@@ -1248,7 +1266,12 @@ class SandboxStore {
       amount,
       paymentDate: now.toISOString(),
       paymentMethod: input.paymentMethod || "UPI",
-      paymentType: input.paymentType || (targetPtId ? "PERSONAL_TRAINING" : "DUE_CLEARANCE"),
+      paymentType:
+        normalizedType === "DUE_CLEARANCE"
+          ? targetPtId
+            ? "PERSONAL_TRAINING"
+            : "MEMBERSHIP_FEE"
+          : normalizedType,
       notes: input.notes || null,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),

@@ -307,6 +307,10 @@ export async function getMemberById(id: string) {
         },
         payments: {
           orderBy: { paymentDate: "desc" },
+          include: {
+            subscription: true,
+            ptSubscription: true,
+          },
         },
       },
     });

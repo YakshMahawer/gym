@@ -11,12 +11,22 @@ export default async function PaymentsPage() {
     getMembers(),
   ]);
 
-  const allMembers = (members as any[]).map((m: any) => ({
-    id: m.id,
-    fullName: m.fullName,
-    memberId: m.memberId,
-    dueAmount: m.subscriptions?.[0]?.dueAmount || 0,
-  }));
+  const allMembers = (members as any[]).map((m: any) => {
+    const sub = m.subscriptions?.[0];
+    const pt = m.ptSubscriptions?.[0];
+    const membershipDue = sub?.dueAmount || 0;
+    const ptDue = pt?.dueAmount || 0;
+    return {
+      id: m.id,
+      fullName: m.fullName,
+      memberId: m.memberId,
+      dueAmount: membershipDue + ptDue,
+      membershipDue,
+      ptDue,
+      subscriptionId: sub?.id,
+      ptId: pt?.id,
+    };
+  });
 
   return (
     <PaymentsClient

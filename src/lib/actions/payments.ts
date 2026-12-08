@@ -190,24 +190,16 @@ export async function addPayment(input: AddPaymentInput) {
 
     let targetSubId = input.subscriptionId;
     let targetPtId = input.ptId;
+    const normalizedType = input.paymentType || (targetPtId ? "PERSONAL_TRAINING" : "MEMBERSHIP_FEE");
 
-    if (input.paymentType === "OTHER") {
+    if (normalizedType === "OTHER") {
       // Standalone Other payment (e.g. Diet plan, locker, add-on) - do not link to subscription dues
       targetSubId = undefined;
       targetPtId = undefined;
-    } else if (!targetSubId && !targetPtId) {
-      // Find latest active subscription with due amount
-      const subWithDue = await prisma.memberSubscription.findFirst({
-        where: {
-          memberId: input.memberId,
-          dueAmount: { gt: 0 },
-        },
-        orderBy: { createdAt: "desc" },
-      });
-      if (subWithDue) {
-        targetSubId = subWithDue.id;
-      } else {
-        // Check if PT has due
+    } else if (normalizedType === "PERSONAL_TRAINING") {
+      // Strictly link & deduct only from PT subscription
+      targetSubId = undefined;
+      if (!targetPtId) {
         const ptWithDue = await prisma.memberPT.findFirst({
           where: {
             memberId: input.memberId,
@@ -217,6 +209,37 @@ export async function addPayment(input: AddPaymentInput) {
         });
         if (ptWithDue) {
           targetPtId = ptWithDue.id;
+        } else {
+          const latestPt = await prisma.memberPT.findFirst({
+            where: { memberId: input.memberId },
+            orderBy: { createdAt: "desc" },
+          });
+          if (latestPt) {
+            targetPtId = latestPt.id;
+          }
+        }
+      }
+    } else {
+      // Strictly link & deduct only from Membership subscription
+      targetPtId = undefined;
+      if (!targetSubId) {
+        const subWithDue = await prisma.memberSubscription.findFirst({
+          where: {
+            memberId: input.memberId,
+            dueAmount: { gt: 0 },
+          },
+          orderBy: { createdAt: "desc" },
+        });
+        if (subWithDue) {
+          targetSubId = subWithDue.id;
+        } else {
+          const latestSub = await prisma.memberSubscription.findFirst({
+            where: { memberId: input.memberId },
+            orderBy: { createdAt: "desc" },
+          });
+          if (latestSub) {
+            targetSubId = latestSub.id;
+          }
         }
       }
     }
@@ -231,7 +254,12 @@ export async function addPayment(input: AddPaymentInput) {
         amount,
         paymentDate,
         paymentMethod: input.paymentMethod,
-        paymentType: input.paymentType || (targetPtId ? "PERSONAL_TRAINING" : "DUE_CLEARANCE"),
+        paymentType:
+          normalizedType === "DUE_CLEARANCE"
+            ? targetPtId
+              ? "PERSONAL_TRAINING"
+              : "MEMBERSHIP_FEE"
+            : normalizedType,
         notes: input.notes || null,
       },
     });

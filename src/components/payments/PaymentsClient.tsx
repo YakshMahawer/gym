@@ -37,7 +37,16 @@ import { sendReceiptWhatsAppAction } from "@/lib/actions/whatsapp-automation";
 interface PaymentsClientProps {
   payments: any[];
   dueSubscriptions: any[];
-  allMembers: Array<{ id: string; fullName: string; memberId: string; dueAmount?: number }>;
+  allMembers: Array<{
+    id: string;
+    fullName: string;
+    memberId: string;
+    dueAmount?: number;
+    membershipDue?: number;
+    ptDue?: number;
+    subscriptionId?: string;
+    ptId?: string;
+  }>;
 }
 
 export function PaymentsClient({ payments, dueSubscriptions, allMembers }: PaymentsClientProps) {
@@ -56,8 +65,36 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
   const [pageSize, setPageSize] = useState(25);
 
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [selectedDueTarget, setSelectedDueTarget] = useState<{
+    memberId: string;
+    memberName: string;
+    dueAmount: number;
+    membershipDue: number;
+    ptDue: number;
+    paymentType: "MEMBERSHIP_FEE" | "PERSONAL_TRAINING";
+    subscriptionId?: string;
+    ptId?: string;
+  } | null>(null);
   const [editingPayment, setEditingPayment] = useState<any | null>(null);
   const [deletingPayment, setDeletingPayment] = useState<any | null>(null);
+
+  const handleOpenDueCollect = (sub: any) => {
+    const memberInfo = allMembers.find((m) => m.id === sub.member.id);
+    const isPT = sub.type === "PT";
+    const membershipDue = isPT ? memberInfo?.membershipDue || 0 : sub.dueAmount;
+    const ptDue = isPT ? sub.dueAmount : memberInfo?.ptDue || 0;
+    setSelectedDueTarget({
+      memberId: sub.member.id,
+      memberName: sub.member.fullName,
+      dueAmount: sub.dueAmount,
+      membershipDue,
+      ptDue,
+      paymentType: isPT ? "PERSONAL_TRAINING" : "MEMBERSHIP_FEE",
+      subscriptionId: !isPT ? sub.id : memberInfo?.subscriptionId,
+      ptId: isPT ? sub.id : memberInfo?.ptId,
+    });
+    setPaymentModalOpen(true);
+  };
 
   // Receipt Modal
   const [selectedReceipt, setSelectedReceipt] = useState<any | null>(null);
@@ -762,17 +799,29 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
                       </div>
 
                       <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
-                        <span>Plan: <strong className="font-semibold text-slate-700">{sub.planName}</strong></span>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                              sub.type === "PT"
+                                ? "bg-indigo-50 text-indigo-700"
+                                : "bg-slate-100 text-slate-700"
+                            }`}
+                          >
+                            {sub.type === "PT" ? "PT" : "Membership"}
+                          </span>
+                          <span className="font-semibold text-slate-700">{sub.planName}</span>
+                        </div>
                         <span>Paid: {formatINR(sub.paidAmount)} / {formatINR(sub.totalAmount)}</span>
                       </div>
 
                       <div className="pt-1 flex items-center justify-end">
-                        <Link
-                          href={`/portal/members/${sub.member.id}`}
+                        <button
+                          type="button"
+                          onClick={() => handleOpenDueCollect(sub)}
                           className="w-full py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold text-center shadow-xs active:bg-slate-800"
                         >
                           Collect Due
-                        </Link>
+                        </button>
                       </div>
                     </div>
                   ))}
@@ -805,7 +854,20 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
                               {sub.member.memberId} • {sub.member.phone}
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-slate-600">{sub.planName}</td>
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className={`text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 ${
+                                  sub.type === "PT"
+                                    ? "bg-indigo-50 text-indigo-700"
+                                    : "bg-slate-100 text-slate-700"
+                                }`}
+                              >
+                                {sub.type === "PT" ? "PT" : "Membership"}
+                              </span>
+                              <span className="text-slate-600">{sub.planName}</span>
+                            </div>
+                          </td>
                           <td className="py-3 px-4 text-slate-600">{formatINR(sub.totalAmount)}</td>
                           <td className="py-3 px-4 text-emerald-700 font-medium">
                             {formatINR(sub.paidAmount)}
@@ -814,12 +876,13 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
                             {formatINR(sub.dueAmount)}
                           </td>
                           <td className="py-3 px-4 text-right">
-                            <Link
-                              href={`/portal/members/${sub.member.id}`}
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDueCollect(sub)}
                               className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded text-xs font-semibold transition"
                             >
                               Collect
-                            </Link>
+                            </button>
                           </td>
                         </tr>
                       ))}
@@ -835,7 +898,19 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
       {/* Modal: Add Payment */}
       <AddPaymentModal
         isOpen={paymentModalOpen}
-        onClose={() => setPaymentModalOpen(false)}
+        onClose={() => {
+          setPaymentModalOpen(false);
+          setSelectedDueTarget(null);
+        }}
+        prefillMemberId={selectedDueTarget?.memberId}
+        prefillMemberName={selectedDueTarget?.memberName}
+        prefillDueAmount={selectedDueTarget?.dueAmount}
+        prefillMembershipDue={selectedDueTarget?.membershipDue}
+        prefillPtDue={selectedDueTarget?.ptDue}
+        prefillPaymentType={selectedDueTarget?.paymentType}
+        prefillSubscriptionId={selectedDueTarget?.subscriptionId}
+        prefillPtId={selectedDueTarget?.ptId}
+        isDueCollection={Boolean(selectedDueTarget)}
         membersList={allMembers}
         onSuccess={() => {
           router.refresh();
