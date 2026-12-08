@@ -320,7 +320,7 @@ export function MemberListClient({ members }: MemberListClientProps) {
                   setSearch(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full pl-10 pr-9 py-2 text-xs sm:text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition"
+                className="w-full pl-10 pr-9 py-2 text-xs sm:text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 focus:bg-white transition"
               />
               {search && (
                 <button
@@ -348,7 +348,7 @@ export function MemberListClient({ members }: MemberListClientProps) {
                   setIdSearch(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full pl-8 pr-7 py-2 text-xs sm:text-sm font-mono bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition placeholder:font-sans"
+                className="w-full pl-8 pr-7 py-2 text-xs sm:text-sm font-mono bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 focus:bg-white transition placeholder:font-sans"
                 title="Search by ID only"
               />
               {idSearch && (
@@ -394,7 +394,7 @@ export function MemberListClient({ members }: MemberListClientProps) {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 font-medium text-slate-800"
+              className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-medium text-slate-800"
             >
               <option value="ALL">All Statuses</option>
               <option value="ACTIVE">Active Membership</option>
@@ -411,7 +411,7 @@ export function MemberListClient({ members }: MemberListClientProps) {
             <select
               value={ptFilter}
               onChange={(e) => setPtFilter(e.target.value as any)}
-              className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 font-medium text-slate-800"
+              className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-medium text-slate-800"
             >
               <option value="ALL">All PT Statuses</option>
               <option value="ACTIVE_PT">🎯 Has Active PT</option>
@@ -428,7 +428,7 @@ export function MemberListClient({ members }: MemberListClientProps) {
             <select
               value={planFilter}
               onChange={(e) => setPlanFilter(e.target.value)}
-              className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 font-medium text-slate-800 truncate"
+              className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-medium text-slate-800 truncate"
             >
               <option value="ALL">All Plans</option>
               {uniquePlans.map((p) => (
@@ -447,7 +447,7 @@ export function MemberListClient({ members }: MemberListClientProps) {
             <select
               value={dueFilter}
               onChange={(e) => setDueFilter(e.target.value as any)}
-              className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 font-medium text-slate-800"
+              className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-medium text-slate-800"
             >
               <option value="ALL">All Payment Status</option>
               <option value="HAS_DUE">⚠️ Has Pending Dues</option>
@@ -463,7 +463,7 @@ export function MemberListClient({ members }: MemberListClientProps) {
             <select
               value={genderFilter}
               onChange={(e) => setGenderFilter(e.target.value)}
-              className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 font-medium text-slate-800"
+              className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-medium text-slate-800"
             >
               <option value="ALL">All Genders</option>
               <option value="Male">Male</option>
@@ -480,7 +480,7 @@ export function MemberListClient({ members }: MemberListClientProps) {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 font-medium text-slate-800"
+              className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-medium text-slate-800"
             >
               <option value="ID_DESC">ID: Newest First</option>
               <option value="ID_ASC">ID: Oldest First</option>

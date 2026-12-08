@@ -112,7 +112,7 @@ export default async function PublicReceiptPage({ params }: ReceiptPageProps) {
         <div className="p-6 sm:p-8 space-y-5 text-slate-900 font-sans">
           
           {/* Gym Header */}
-          <div className="flex items-start justify-between pb-4 border-b border-slate-300">
+          <div className="flex items-start justify-between pb-4 border-b border-slate-200/80">
             <div>
               <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase">
                 Concept 1 Gym
@@ -222,7 +222,7 @@ export default async function PublicReceiptPage({ params }: ReceiptPageProps) {
                     {formatRS(totalAmount)}
                   </td>
                 </tr>
-                <tr className="bg-slate-100/80 font-bold text-slate-900 text-xs border-t-2 border-slate-300">
+                <tr className="bg-slate-100/80 font-bold text-slate-900 text-xs border-t border-slate-200">
                   <td colSpan={2} className="py-3 px-4">Total Amount Paid</td>
                   <td className="py-3 px-4 text-right text-base text-emerald-800 font-black">
                     {formatRS(totalAmount)}
@@ -261,14 +261,14 @@ export default async function PublicReceiptPage({ params }: ReceiptPageProps) {
 
             <div className="text-right">
               <div className="h-8"></div>
-              <p className="border-t border-slate-400 pt-1 font-semibold text-slate-700">
+              <p className="border-t border-slate-200 pt-1 font-semibold text-slate-700">
                 Authorized Signatory
               </p>
             </div>
           </div>
 
           {/* CONCEPT GYM – TERMS & CONDITIONS (Downside) */}
-          <div className="pt-4 border-t border-slate-200 space-y-2 bg-slate-50/60 p-3.5 rounded-xl border border-slate-200/80">
+          <div className="space-y-2 bg-slate-50/60 p-3.5 rounded-xl border border-slate-200/70">
             <h4 className="font-bold text-[11px] text-slate-800 uppercase tracking-wider">
               Concept Gym – Terms & Conditions
             </h4>

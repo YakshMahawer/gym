@@ -309,7 +309,7 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
         {activeTab === "history" && (
           <div className="p-3.5 sm:p-5 space-y-4">
             {/* Dedicated Dropdown Filter Section */}
-            <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200/90 space-y-3.5">
+            <div className="bg-slate-50/70 p-4 rounded-xl space-y-3.5">
               {/* Search Bar & Stats */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="relative flex-1 max-w-md">
@@ -319,7 +319,7 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
                     placeholder="Search receipt no, member name, phone..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="w-full pl-10 pr-9 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    className="w-full pl-10 pr-9 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20"
                   />
                   {search && (
                     <button
@@ -368,7 +368,7 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
                   <select
                     value={methodFilter}
                     onChange={(e) => setMethodFilter(e.target.value)}
-                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 font-medium text-slate-800"
+                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-medium text-slate-800"
                   >
                     <option value="ALL">All Payment Modes</option>
                     <option value="UPI">UPI</option>
@@ -387,7 +387,7 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
                   <select
                     value={typeFilter}
                     onChange={(e) => setTypeFilter(e.target.value)}
-                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 font-medium text-slate-800"
+                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-medium text-slate-800"
                   >
                     <option value="ALL">All Payment Types</option>
                     <option value="MEMBERSHIP_FEE">Membership Fee</option>
@@ -404,7 +404,7 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
                   <select
                     value={timeframeFilter}
                     onChange={(e) => setTimeframeFilter(e.target.value as any)}
-                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 font-medium text-slate-800"
+                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-medium text-slate-800"
                   >
                     <option value="ALL">All Time</option>
                     <option value="TODAY">Today</option>
@@ -422,7 +422,7 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
                   <select
                     value={sortOrder}
                     onChange={(e) => setSortOrder(e.target.value as any)}
-                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 font-medium text-slate-800"
+                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-medium text-slate-800"
                   >
                     <option value="REC_DESC">Receipt: Newest First</option>
                     <option value="REC_ASC">Receipt: Oldest First</option>
@@ -661,7 +661,7 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
                                   disabled={sendingWaId === pm.id}
                                   className={`px-2 py-1 rounded text-xs font-semibold inline-flex items-center gap-1 transition active:scale-95 disabled:opacity-50 ${
                                     pm.whatsappSentAt
-                                      ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 hover:bg-emerald-100"
+                                      ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700 hover:bg-emerald-100"
                                       : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
                                   }`}
                                   title={

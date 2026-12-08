@@ -186,7 +186,7 @@ export function SendExtensionWhatsAppModal({
               value={offerValidUntil}
               onChange={(e) => setOfferValidUntil(e.target.value)}
               min={new Date().toISOString().split("T")[0]}
-              className="w-full px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 text-slate-900"
+              className="w-full px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/20 text-slate-900"
             />
           </div>
 
@@ -236,7 +236,7 @@ export function SendExtensionWhatsAppModal({
                 value={scheduleDateTime}
                 onChange={(e) => setScheduleDateTime(e.target.value)}
                 min={new Date().toISOString().slice(0, 16)}
-                className="w-full px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                className="w-full px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400/20"
               />
             </div>
           )}

@@ -209,7 +209,7 @@ export default function SettingsPage() {
                 }}
                 className={`p-3.5 rounded-xl border text-left transition flex items-center gap-3 ${
                   targetUser === "admin"
-                    ? "bg-slate-900 dark:bg-slate-800 text-white border-slate-900 dark:border-slate-700 shadow-sm"
+                    ? "bg-slate-900 dark:bg-slate-800 text-white border-transparent dark:border-slate-700 shadow-sm"
                     : "bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80"
                 }`}
               >
@@ -239,7 +239,7 @@ export default function SettingsPage() {
                 }}
                 className={`p-3.5 rounded-xl border text-left transition flex items-center gap-3 ${
                   targetUser === "deskmanager"
-                    ? "bg-slate-900 dark:bg-slate-800 text-white border-slate-900 dark:border-slate-700 shadow-sm"
+                    ? "bg-slate-900 dark:bg-slate-800 text-white border-transparent dark:border-slate-700 shadow-sm"
                     : "bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80"
                 }`}
               >
@@ -274,7 +274,7 @@ export default function SettingsPage() {
                 value={oldPassword}
                 onChange={(e) => setOldPassword(e.target.value)}
                 placeholder="Enter current password"
-                className="w-full px-3.5 pr-10 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-sky-500 focus:border-transparent transition"
+                className="w-full px-3.5 pr-10 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 dark:focus:border-sky-500 dark:focus:ring-sky-500/20 transition"
               />
               <button
                 type="button"
@@ -300,7 +300,7 @@ export default function SettingsPage() {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Minimum 5 characters"
-                  className="w-full px-3.5 pr-10 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-sky-500 focus:border-transparent transition"
+                  className="w-full px-3.5 pr-10 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 dark:focus:border-sky-500 dark:focus:ring-sky-500/20 transition"
                 />
                 <button
                   type="button"
@@ -324,7 +324,7 @@ export default function SettingsPage() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter new password"
-                  className="w-full px-3.5 pr-10 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-sky-500 focus:border-transparent transition"
+                  className="w-full px-3.5 pr-10 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 dark:focus:border-sky-500 dark:focus:ring-sky-500/20 transition"
                 />
                 <button
                   type="button"

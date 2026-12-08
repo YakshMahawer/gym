@@ -154,7 +154,7 @@ export function AddPaymentModal({
                 disabled={sendingWa || waSentSuccess}
                 className={`w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95 shadow-xs ${
                   waSentSuccess
-                    ? "bg-emerald-50 text-emerald-800 border border-emerald-300"
+                    ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
                     : "bg-emerald-600 hover:bg-emerald-700 text-white"
                 }`}
               >
@@ -210,7 +210,7 @@ export function AddPaymentModal({
                       amount: selected?.dueAmount || formData.amount,
                     });
                   }}
-                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 bg-white"
+                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 bg-white"
                 >
                   <option value="">-- Choose Member --</option>
                   {membersList.map((m) => (
@@ -237,7 +237,7 @@ export function AddPaymentModal({
                   const raw = e.target.value.replace(/^0+(?=\d)/, "");
                   setFormData({ ...formData, amount: raw === "" ? 0 : Number(raw) });
                 }}
-                className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 font-bold text-slate-900"
+                className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-bold text-slate-900"
               />
             </div>
 
@@ -247,7 +247,7 @@ export function AddPaymentModal({
                 <select
                   value={formData.paymentMethod}
                   onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value as PaymentMethod })}
-                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 bg-white"
+                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 bg-white"
                 >
                   <option value="UPI">UPI</option>
                   <option value="CASH">Cash</option>
@@ -262,7 +262,7 @@ export function AddPaymentModal({
                 <select
                   value={formData.paymentType}
                   onChange={(e) => setFormData({ ...formData, paymentType: e.target.value })}
-                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 bg-white font-medium"
+                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 bg-white font-medium"
                 >
                   <option value="DUE_CLEARANCE">Due Clearance</option>
                   <option value="MEMBERSHIP_FEE">Gym Membership</option>
@@ -283,7 +283,7 @@ export function AddPaymentModal({
                   placeholder="e.g. Dietitian Plan, Locker Rental, Supplement, etc."
                   value={formData.notes || ""}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  className="w-full px-3 py-2 text-xs sm:text-sm border border-amber-300 rounded-lg focus:ring-2 focus:ring-amber-500 bg-white font-medium text-slate-900"
+                  className="w-full px-3 py-2 text-xs sm:text-sm border border-amber-200 rounded-lg focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/20 bg-white font-medium text-slate-900"
                 />
                 <p className="text-[10px] text-amber-700">
                   This description will appear as the line item on the customer receipt.
@@ -297,7 +297,7 @@ export function AddPaymentModal({
                 type="date"
                 value={formData.paymentDate}
                 onChange={(e) => setFormData({ ...formData, paymentDate: e.target.value })}
-                className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900"
+                className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20"
               />
             </div>
 
@@ -309,7 +309,7 @@ export function AddPaymentModal({
                   placeholder="e.g. Paid via UPI Txn ID..."
                   value={formData.notes || ""}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900"
+                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20"
                 />
               </div>
             )}

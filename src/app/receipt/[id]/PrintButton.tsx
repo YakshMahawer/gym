@@ -18,7 +18,7 @@ export function PrintButton({
         <a
           href={`/api/receipt/${encodeURIComponent(receiptId)}/pdf`}
           download={downloadFilename}
-          className="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs transition"
+          className="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs transition"
           title="Download official PDF receipt"
         >
           <Download className="w-3.5 h-3.5 text-slate-500" />

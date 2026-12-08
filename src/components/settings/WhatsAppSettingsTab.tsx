@@ -407,7 +407,7 @@ export function WhatsAppSettingsTab() {
                     <h3 className="text-sm font-bold text-slate-900 font-mono">
                       {senderNumber || "+1555-382-0648"}
                     </h3>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
                       <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                       Connected · GREEN
                     </span>
@@ -620,7 +620,7 @@ export function WhatsAppSettingsTab() {
                       value={apiKeyInput}
                       onChange={(e) => setApiKeyInput(e.target.value)}
                       placeholder="Enter new Fast2SMS API Key (leave empty to keep current)"
-                      className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono text-slate-800 pr-9"
+                      className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-mono text-slate-800 pr-9"
                     />
                     <button
                       type="button"
@@ -642,7 +642,7 @@ export function WhatsAppSettingsTab() {
                     value={senderNumber}
                     onChange={(e) => setSenderNumber(e.target.value)}
                     placeholder="+1555-382-0648"
-                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono text-slate-800"
+                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-mono text-slate-800"
                   />
                 </div>
 
@@ -656,7 +656,7 @@ export function WhatsAppSettingsTab() {
                     value={phoneNumberId}
                     onChange={(e) => setPhoneNumberId(e.target.value)}
                     placeholder="1291098734095226"
-                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono text-slate-800"
+                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-mono text-slate-800"
                   />
                 </div>
 
@@ -670,7 +670,7 @@ export function WhatsAppSettingsTab() {
                     value={wabaId}
                     onChange={(e) => setWabaId(e.target.value)}
                     placeholder="1114633681106778"
-                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono text-slate-800"
+                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-mono text-slate-800"
                   />
                 </div>
               </div>
@@ -694,7 +694,7 @@ export function WhatsAppSettingsTab() {
                       value={tplBirthdayWish}
                       onChange={(e) => setTplBirthdayWish(e.target.value)}
                       placeholder="e.g. 38100"
-                      className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono text-slate-800"
+                      className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-mono text-slate-800"
                     />
                   </div>
 
@@ -709,7 +709,7 @@ export function WhatsAppSettingsTab() {
                       value={tplAnniversaryWish}
                       onChange={(e) => setTplAnniversaryWish(e.target.value)}
                       placeholder="e.g. 38101"
-                      className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono text-slate-800"
+                      className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-mono text-slate-800"
                     />
                   </div>
 
@@ -723,7 +723,7 @@ export function WhatsAppSettingsTab() {
                       value={tplExpiryMessage}
                       onChange={(e) => setTplExpiryMessage(e.target.value)}
                       placeholder="36849"
-                      className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono text-slate-800"
+                      className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-mono text-slate-800"
                     />
                   </div>
 
@@ -737,7 +737,7 @@ export function WhatsAppSettingsTab() {
                       value={tplTodayExpiry}
                       onChange={(e) => setTplTodayExpiry(e.target.value)}
                       placeholder="37428"
-                      className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono text-slate-800"
+                      className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-mono text-slate-800"
                     />
                   </div>
 
@@ -751,7 +751,7 @@ export function WhatsAppSettingsTab() {
                       value={tplWelcomeReceipt}
                       onChange={(e) => setTplWelcomeReceipt(e.target.value)}
                       placeholder="36850"
-                      className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono text-slate-800"
+                      className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-mono text-slate-800"
                     />
                   </div>
 
@@ -765,7 +765,7 @@ export function WhatsAppSettingsTab() {
                       value={tplCustomerFollowup}
                       onChange={(e) => setTplCustomerFollowup(e.target.value)}
                       placeholder="e.g. 38200"
-                      className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono text-slate-800"
+                      className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-mono text-slate-800"
                     />
                   </div>
 
@@ -779,7 +779,7 @@ export function WhatsAppSettingsTab() {
                       value={tplMembershipExtension}
                       onChange={(e) => setTplMembershipExtension(e.target.value)}
                       placeholder="e.g. 38201"
-                      className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono text-slate-800"
+                      className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-mono text-slate-800"
                     />
                   </div>
                 </div>

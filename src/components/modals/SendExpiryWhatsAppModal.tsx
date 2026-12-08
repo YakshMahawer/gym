@@ -143,7 +143,7 @@ export function SendExpiryWhatsAppModal({
                 onClick={() => setTemplateType("expiry_message")}
                 className={`p-3 rounded-xl border cursor-pointer transition flex items-start gap-2.5 ${
                   templateType === "expiry_message"
-                    ? "bg-blue-50/70 border-blue-400 text-blue-900 shadow-xs"
+                    ? "bg-blue-50/70 border-blue-200 text-blue-900 shadow-xs"
                     : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
                 }`}
               >
@@ -167,7 +167,7 @@ export function SendExpiryWhatsAppModal({
                 onClick={() => setTemplateType("today_expiry")}
                 className={`p-3 rounded-xl border cursor-pointer transition flex items-start gap-2.5 ${
                   templateType === "today_expiry"
-                    ? "bg-amber-50/70 border-amber-400 text-amber-900 shadow-xs"
+                    ? "bg-amber-50/70 border-amber-200 text-amber-900 shadow-xs"
                     : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
                 }`}
               >

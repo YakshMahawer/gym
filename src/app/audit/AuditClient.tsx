@@ -525,7 +525,7 @@ export function AuditClient() {
                   setPinInput(e.target.value);
                   setPinError("");
                 }}
-                className="w-full bg-slate-50 border border-slate-300 focus:border-slate-900 rounded-2xl px-4 py-3.5 text-center text-lg font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-slate-900/5 transition tracking-widest"
+                className="w-full bg-slate-50 border border-slate-200 focus:border-slate-400 rounded-2xl px-4 py-3.5 text-center text-lg font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-400/20 transition tracking-widest"
               />
             </div>
 
@@ -762,7 +762,7 @@ export function AuditClient() {
                 placeholder="Search member, staff, receipt..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 focus:border-slate-400 rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none"
+                className="w-full bg-slate-50 border border-slate-200 focus:border-slate-300 rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none"
               />
             </div>
 
@@ -770,7 +770,7 @@ export function AuditClient() {
               <select
                 value={selectedStaff}
                 onChange={(e) => setSelectedStaff(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 focus:border-slate-400 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none"
+                className="w-full bg-slate-50 border border-slate-200 focus:border-slate-300 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none"
               >
                 <option value="ALL">All Staff</option>
                 <option value="admin">Administrator (admin)</option>
@@ -792,7 +792,7 @@ export function AuditClient() {
                 className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition border ${
                   dateFilter
                     ? "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200"
-                    : "bg-slate-900 text-white border-slate-900 shadow-2xs"
+                    : "bg-slate-900 text-white border-transparent shadow-2xs"
                 }`}
               >
                 {dateFilter ? "Show All" : "Filter: All"}
@@ -801,7 +801,7 @@ export function AuditClient() {
                 type="date"
                 value={dateFilter}
                 onChange={(e) => setDateFilter(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 focus:border-slate-400 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none"
+                className="w-full bg-slate-50 border border-slate-200 focus:border-slate-300 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none"
               />
               {dateFilter && (
                 <button
@@ -896,7 +896,7 @@ export function AuditClient() {
                     return (
                       <div
                         key={item.id}
-                        className="bg-white border border-slate-200/80 rounded-2xl p-3.5 transition shadow-[0_1px_3px_rgba(0,0,0,0.02)] hover:border-slate-300 space-y-2"
+                        className="bg-white border border-slate-200/80 rounded-2xl p-3.5 transition shadow-[0_1px_3px_rgba(0,0,0,0.02)] hover:border-slate-200 space-y-2"
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex items-start gap-2.5">

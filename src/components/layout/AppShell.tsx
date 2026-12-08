@@ -223,7 +223,7 @@ export function AppShell({ children }: AppShellProps) {
                 title="Alerts & Reminders"
               >
                 <Bell className="w-4.5 h-4.5" />
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-slate-900" />
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full ring-1 ring-slate-900" />
               </button>
 
               {notificationOpen && (
@@ -278,14 +278,14 @@ export function AppShell({ children }: AppShellProps) {
             {/* Staff Role Badge & Logout Button */}
             <div className="flex items-center gap-2 pl-2 sm:pl-3 border-l border-white/15 text-xs">
               <div
-                className={`w-7 h-7 rounded-full text-white font-bold flex items-center justify-center text-[10px] shadow-xs ${
+                className={`w-7 h-7 rounded-full text-white font-bold flex items-center justify-center text-[10px] shadow-xs border border-white/20 ${
                   isDeveloper
-                    ? "bg-purple-600 border border-purple-300 shadow-purple-500/30"
+                    ? "bg-purple-600 shadow-purple-500/30"
                     : isSuperUser
-                    ? "bg-rose-500 border border-rose-300 shadow-rose-500/30"
+                    ? "bg-rose-500 shadow-rose-500/30"
                     : isAdmin
-                    ? "bg-indigo-600 border border-indigo-300 shadow-indigo-500/30"
-                    : "bg-sky-500 border border-sky-300 shadow-sky-500/30"
+                    ? "bg-indigo-600 shadow-indigo-500/30"
+                    : "bg-sky-500 shadow-sky-500/30"
                 }`}
               >
                 {isDeveloper ? "DEV" : isSuperUser ? "ROOT" : isAdmin ? "ADM" : "REC"}
@@ -395,8 +395,8 @@ export function AppShell({ children }: AppShellProps) {
             </div>
 
             {/* Desktop Sidebar Bottom Profile & Logout Card */}
-            <div className="pt-3 border-t border-sky-200/80 dark:border-blue-900/40 space-y-2">
-              <div className="p-2.5 rounded-xl bg-sky-100/70 dark:bg-slate-800/70 border border-sky-200/70 dark:border-slate-700/60 flex items-center justify-between text-xs">
+            <div className="pt-3 border-t border-sky-200/70 dark:border-blue-900/40 space-y-2">
+              <div className="p-2.5 rounded-xl bg-sky-100/70 dark:bg-slate-800/70 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2 min-w-0">
                   <div
                     className={`w-7 h-7 shrink-0 rounded-lg text-white font-bold flex items-center justify-center text-[10px] ${

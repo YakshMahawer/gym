@@ -198,7 +198,7 @@ export function NewEnquiryModal({ isOpen, onClose, onSuccess, plans }: NewEnquir
                 placeholder="e.g. Ramesh Kumar"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 shadow-xs"
+                className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 shadow-xs"
               />
             </div>
 
@@ -212,7 +212,7 @@ export function NewEnquiryModal({ isOpen, onClose, onSuccess, plans }: NewEnquir
                 placeholder="10-digit number"
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 font-mono shadow-xs"
+                className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-mono shadow-xs"
               />
             </div>
           </div>
@@ -226,7 +226,7 @@ export function NewEnquiryModal({ isOpen, onClose, onSuccess, plans }: NewEnquir
                 placeholder="name@gmail.com"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 shadow-xs"
+                className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 shadow-xs"
               />
             </div>
 
@@ -235,7 +235,7 @@ export function NewEnquiryModal({ isOpen, onClose, onSuccess, plans }: NewEnquir
               <select
                 value={formData.gender}
                 onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
-                className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 bg-white shadow-xs"
+                className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 bg-white shadow-xs"
               >
                 <option value="Male">Male</option>
                 <option value="Female">Female</option>
@@ -251,7 +251,7 @@ export function NewEnquiryModal({ isOpen, onClose, onSuccess, plans }: NewEnquir
               <select
                 value={formData.source}
                 onChange={(e) => setFormData({ ...formData, source: e.target.value })}
-                className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 bg-white shadow-xs"
+                className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 bg-white shadow-xs"
               >
                 <option value="Walk-in">Walk-in (Direct Visit)</option>
                 <option value="Instagram">Instagram / Social Media</option>
@@ -273,7 +273,7 @@ export function NewEnquiryModal({ isOpen, onClose, onSuccess, plans }: NewEnquir
               <button
                 type="button"
                 onClick={() => setIsPlanDropdownOpen(!isPlanDropdownOpen)}
-                className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 text-left flex items-center justify-between shadow-xs transition"
+                className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white hover:border-slate-300 focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 text-left flex items-center justify-between shadow-xs transition"
               >
                 <div className="flex items-center gap-2 truncate pr-2">
                   <span className="font-semibold text-slate-900 truncate">
@@ -410,7 +410,7 @@ export function NewEnquiryModal({ isOpen, onClose, onSuccess, plans }: NewEnquir
                 type="date"
                 value={formData.followUpDate}
                 onChange={(e) => setFormData({ ...formData, followUpDate: e.target.value })}
-                className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 shadow-xs"
+                className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 shadow-xs"
               />
             </div>
 
@@ -419,7 +419,7 @@ export function NewEnquiryModal({ isOpen, onClose, onSuccess, plans }: NewEnquir
               <select
                 value={formData.assignedStaff || "None"}
                 onChange={(e) => setFormData({ ...formData, assignedStaff: e.target.value })}
-                className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 bg-white shadow-xs"
+                className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 bg-white shadow-xs"
               >
                 <option value="None">None</option>
                 <option value="Coach Vikram">Coach Vikram</option>
@@ -437,7 +437,7 @@ export function NewEnquiryModal({ isOpen, onClose, onSuccess, plans }: NewEnquir
               placeholder="e.g. Inquired about morning slot and personal training options"
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 shadow-xs"
+              className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 shadow-xs"
             />
           </div>
 

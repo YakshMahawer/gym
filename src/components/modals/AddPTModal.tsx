@@ -313,7 +313,7 @@ export function AddPTModal({
             <select
               value={selectedPlanIndex}
               onChange={(e) => handlePlanChange(Number(e.target.value))}
-              className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
+              className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white font-medium text-slate-900 focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20"
             >
               {ptPlansList.map((plan, idx) => (
                 <option key={idx} value={idx}>
@@ -331,7 +331,7 @@ export function AddPTModal({
             <select
               value={selectedTrainerOption}
               onChange={(e) => setSelectedTrainerOption(e.target.value)}
-              className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
+              className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white font-medium text-slate-900 focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20"
             >
               {trainersList.map((trainer) => (
                 <option key={trainer} value={trainer}>
@@ -347,7 +347,7 @@ export function AddPTModal({
                   value={customTrainerName}
                   onChange={(e) => setCustomTrainerName(e.target.value)}
                   placeholder="Enter Trainer's Full Name..."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-xs sm:text-sm"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 text-xs sm:text-sm"
                   required
                 />
               </div>
@@ -364,7 +364,7 @@ export function AddPTModal({
                 type="date"
                 value={startDate}
                 onChange={(e) => handleStartDateChange(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-xs sm:text-sm bg-white"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 text-xs sm:text-sm bg-white"
                 required
               />
             </div>
@@ -377,7 +377,7 @@ export function AddPTModal({
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-xs sm:text-sm bg-white font-medium"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 text-xs sm:text-sm bg-white font-medium"
                 required
               />
             </div>
@@ -402,7 +402,7 @@ export function AddPTModal({
                     setTotalAmount(val);
                     if (paidAmount > val) setPaidAmount(val);
                   }}
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-xs sm:text-sm font-bold text-slate-900"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 text-xs sm:text-sm font-bold text-slate-900"
                   required
                 />
               </div>
@@ -422,7 +422,7 @@ export function AddPTModal({
                     const raw = e.target.value.replace(/^0+(?=\d)/, "");
                     setPaidAmount(raw === "" ? 0 : Number(raw));
                   }}
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-xs sm:text-sm font-bold text-emerald-700"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 text-xs sm:text-sm font-bold text-emerald-700"
                   required
                 />
               </div>
@@ -443,7 +443,7 @@ export function AddPTModal({
                 <select
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-xs sm:text-sm"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 text-xs sm:text-sm"
                 >
                   <option value="UPI">UPI / GPay / PhonePe</option>
                   <option value="CASH">Cash</option>
@@ -462,7 +462,7 @@ export function AddPTModal({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Optional remark..."
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-xs sm:text-sm"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 text-xs sm:text-sm"
                 />
               </div>
             </div>

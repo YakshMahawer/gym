@@ -422,7 +422,7 @@ export function UploadClient() {
           <span>Upload Excel Spreadsheet (.xlsx, .xls, .csv)</span>
         </h2>
 
-        <div className="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 rounded-2xl p-8 text-center transition bg-slate-50/50 dark:bg-slate-800/30 flex flex-col items-center justify-center">
+        <div className="border border-dashed border-slate-200 dark:border-slate-700 hover:border-indigo-400 rounded-2xl p-8 text-center transition bg-slate-50/50 dark:bg-slate-800/30 flex flex-col items-center justify-center">
           <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-3 shadow-2xs">
             <UploadCloud className="w-6 h-6" />
           </div>
@@ -611,7 +611,7 @@ export function UploadClient() {
                     checked={wipeExisting}
                     onChange={(e) => setWipeExisting(e.target.checked)}
                     disabled={migrating}
-                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer"
+                    className="rounded border-slate-200 text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer"
                   />
                   <label htmlFor="wipeCheck" className="text-xs text-slate-600 dark:text-slate-400 cursor-pointer">
                     Wipe existing database records before migrating (Recommended for clean state)
@@ -689,9 +689,9 @@ export function UploadClient() {
             <div className="flex items-center border-b border-slate-100 dark:border-slate-800 px-4 pt-3 gap-3">
               <button
                 onClick={() => setActiveTab("valid")}
-                className={`pb-3 text-xs font-bold border-b-2 transition flex items-center gap-1.5 ${
+                className={`pb-3 text-xs font-bold border-b transition flex items-center gap-1.5 ${
                   activeTab === "valid"
-                    ? "border-slate-900 dark:border-white text-slate-900 dark:text-white"
+                    ? "border-slate-500 dark:border-slate-300 text-slate-900 dark:text-white"
                     : "border-transparent text-slate-400 hover:text-slate-600"
                 }`}
               >
@@ -701,9 +701,9 @@ export function UploadClient() {
 
               <button
                 onClick={() => setActiveTab("rejected")}
-                className={`pb-3 text-xs font-bold border-b-2 transition flex items-center gap-1.5 ${
+                className={`pb-3 text-xs font-bold border-b transition flex items-center gap-1.5 ${
                   activeTab === "rejected"
-                    ? "border-rose-600 text-rose-600 dark:text-rose-400"
+                    ? "border-rose-500 text-rose-600 dark:text-rose-400"
                     : "border-transparent text-slate-400 hover:text-slate-600"
                 }`}
               >

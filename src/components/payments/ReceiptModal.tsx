@@ -151,7 +151,7 @@ export function ReceiptModal({ receipt, onClose, onEditPaymentDate }: ReceiptMod
         <div className="p-6 sm:p-8 space-y-5 text-slate-900 font-sans overflow-y-auto flex-1 print:overflow-visible print:p-0">
           
           {/* Top Header */}
-          <div className="flex items-start justify-between pb-4 border-b border-slate-300">
+          <div className="flex items-start justify-between pb-4 border-b border-slate-200/80">
             <div>
               <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase">
                 Concept 1 Gym
@@ -283,7 +283,7 @@ export function ReceiptModal({ receipt, onClose, onEditPaymentDate }: ReceiptMod
                     {formatRS(totalAmount)}
                   </td>
                 </tr>
-                <tr className="bg-slate-100/80 font-bold text-slate-900 text-xs border-t-2 border-slate-300">
+                <tr className="bg-slate-100/80 font-bold text-slate-900 text-xs border-t border-slate-200">
                   <td className="py-3 px-4" colSpan={2}>Total Amount Paid</td>
                   <td className="py-3 px-4 text-right text-base text-emerald-800 font-black">
                     {formatRS(totalAmount)}
@@ -343,7 +343,7 @@ export function ReceiptModal({ receipt, onClose, onEditPaymentDate }: ReceiptMod
 
             <div className="text-right">
               <div className="h-8"></div>
-              <p className="border-t border-slate-400 pt-1 font-semibold text-slate-700">
+              <p className="border-t border-slate-200 pt-1 font-semibold text-slate-700">
                 Authorized Signatory
               </p>
             </div>
@@ -396,7 +396,7 @@ export function ReceiptModal({ receipt, onClose, onEditPaymentDate }: ReceiptMod
                   disabled={sendingWa}
                   className={`px-3.5 py-2 text-xs font-bold rounded-xl flex items-center gap-1.5 transition active:scale-95 shadow-xs disabled:opacity-50 ${
                     waSentAt
-                      ? "bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100"
+                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
                       : "bg-emerald-600 hover:bg-emerald-700 text-white"
                   }`}
                   title={

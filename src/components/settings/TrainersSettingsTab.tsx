@@ -177,7 +177,7 @@ export function TrainersSettingsTab() {
             placeholder="Search trainer name, specialty, phone..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-sky-500 text-slate-900 dark:text-white"
+            className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 dark:focus:ring-sky-500 text-slate-900 dark:text-white"
           />
         </div>
         <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -339,7 +339,7 @@ export function TrainersSettingsTab() {
                   placeholder="e.g. Coach Vikram or Coach Rahul"
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-sky-500 font-medium"
+                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 dark:focus:ring-sky-500 font-medium"
                 />
               </div>
 
@@ -353,7 +353,7 @@ export function TrainersSettingsTab() {
                   placeholder="e.g. Strength & Conditioning, Hypertrophy, Mobility"
                   value={formSpecialty}
                   onChange={(e) => setFormSpecialty(e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-sky-500"
+                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 dark:focus:ring-sky-500"
                 />
               </div>
 
@@ -367,7 +367,7 @@ export function TrainersSettingsTab() {
                   placeholder="e.g. 9876543210"
                   value={formPhone}
                   onChange={(e) => setFormPhone(e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-sky-500 font-mono"
+                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 dark:focus:ring-sky-500 font-mono"
                 />
               </div>
 

@@ -179,7 +179,7 @@ export function DashboardClient({ data }: DashboardDataProps) {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         
         {/* Card 1: Memberships Sold */}
-        <div className="bg-white rounded-xl p-3.5 sm:p-5 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col justify-between transition hover:border-slate-300">
+        <div className="bg-white rounded-xl p-3.5 sm:p-5 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col justify-between transition hover:border-slate-200">
           <div className="flex items-center justify-between">
             <span className="text-[11px] sm:text-xs font-semibold text-slate-500">
               Sold
@@ -206,7 +206,7 @@ export function DashboardClient({ data }: DashboardDataProps) {
         </div>
 
         {/* Card 2: Total Sales */}
-        <div className="bg-white rounded-xl p-3.5 sm:p-5 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col justify-between transition hover:border-slate-300">
+        <div className="bg-white rounded-xl p-3.5 sm:p-5 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col justify-between transition hover:border-slate-200">
           <div className="flex items-center justify-between">
             <span className="text-[11px] sm:text-xs font-semibold text-slate-500">
               Sales
@@ -233,7 +233,7 @@ export function DashboardClient({ data }: DashboardDataProps) {
         </div>
 
         {/* Card 3: Enquiries */}
-        <div className="bg-white rounded-xl p-3.5 sm:p-5 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col justify-between transition hover:border-slate-300">
+        <div className="bg-white rounded-xl p-3.5 sm:p-5 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col justify-between transition hover:border-slate-200">
           <div className="flex items-center justify-between">
             <span className="text-[11px] sm:text-xs font-semibold text-slate-500">
               Leads
@@ -260,7 +260,7 @@ export function DashboardClient({ data }: DashboardDataProps) {
         </div>
 
         {/* Card 4: Total Due Payment */}
-        <div className="bg-white rounded-xl p-3.5 sm:p-5 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col justify-between transition hover:border-slate-300">
+        <div className="bg-white rounded-xl p-3.5 sm:p-5 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col justify-between transition hover:border-slate-200">
           <div className="flex items-center justify-between">
             <span className="text-[11px] sm:text-xs font-semibold text-slate-500">
               Dues
@@ -539,7 +539,7 @@ export function DashboardClient({ data }: DashboardDataProps) {
                 {data.upcomingEvents.map((evt) => (
                   <div
                     key={evt.id}
-                    className="p-3.5 rounded-xl border border-slate-200/80 bg-white flex flex-col justify-between space-y-3 transition hover:border-slate-300 shadow-2xs"
+                    className="p-3.5 rounded-xl border border-slate-200/80 bg-white flex flex-col justify-between space-y-3 transition hover:border-slate-200 shadow-2xs"
                   >
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-2.5">
@@ -715,8 +715,8 @@ export function DashboardClient({ data }: DashboardDataProps) {
                             }
                             className={`p-2 border rounded-lg text-xs font-semibold flex items-center justify-center transition ${
                               enq.scheduledWhatsApp?.status === "PENDING"
-                                ? "bg-indigo-50 hover:bg-indigo-100 border-indigo-300 text-indigo-900 font-bold"
-                                : "bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800"
+                                ? "bg-indigo-50 hover:bg-indigo-100 border-indigo-200 text-indigo-900 font-bold"
+                                : "bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-800"
                             }`}
                             title={
                               enq.scheduledWhatsApp?.status === "PENDING"
@@ -821,8 +821,8 @@ export function DashboardClient({ data }: DashboardDataProps) {
                                   }
                                   className={`px-2.5 py-1 border rounded-md text-xs font-semibold inline-flex items-center gap-1 transition ${
                                     enq.scheduledWhatsApp?.status === "PENDING"
-                                      ? "bg-indigo-50 hover:bg-indigo-100 border-indigo-300 text-indigo-900 font-bold"
-                                      : "bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800"
+                                      ? "bg-indigo-50 hover:bg-indigo-100 border-indigo-200 text-indigo-900 font-bold"
+                                      : "bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-800"
                                   }`}
                                   title={
                                     enq.scheduledWhatsApp?.status === "PENDING"

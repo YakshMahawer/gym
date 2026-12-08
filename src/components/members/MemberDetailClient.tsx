@@ -208,7 +208,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
                   member.membershipStatus === "ACTIVE"
                     ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                     : member.membershipStatus === "INACTIVE"
-                    ? "bg-slate-100 text-slate-700 border border-slate-300"
+                    ? "bg-slate-100 text-slate-700 border border-slate-200"
                     : "bg-rose-50 text-rose-700 border border-rose-200"
                 }`}
               >
@@ -251,7 +251,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
             <button
               type="button"
               onClick={() => setExtensionModalOpen(true)}
-              className="flex-1 sm:flex-none px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-95"
+              className="flex-1 sm:flex-none px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-95"
               title="Send Membership Extension Offer (membership_extension_reminder)"
             >
               <Gift className="w-3.5 h-3.5 text-emerald-700" />
@@ -432,7 +432,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
 
             {latestPT ? (
               <div className="space-y-3">
-                <div className="p-3 bg-indigo-50/50 rounded-xl border border-indigo-100/80 space-y-2.5 text-xs">
+                <div className="p-3 bg-indigo-50/50 rounded-xl space-y-2.5 text-xs">
                   <div className="flex justify-between items-start">
                     <div>
                       <span className="font-bold text-slate-900 block">{latestPT.planName}</span>
@@ -551,34 +551,34 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
             {activeTab === "overview" && (
               <div className="p-4 sm:p-5 space-y-4 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
-                  <div className="p-3 bg-slate-50/70 rounded-lg border border-slate-100">
+                  <div className="p-3 bg-slate-50/70 rounded-lg">
                     <span className="text-slate-400 font-medium block">Phone</span>
                     <span className="font-semibold text-slate-800 text-sm">{member.phone}</span>
                   </div>
 
-                  <div className="p-3 bg-slate-50/70 rounded-lg border border-slate-100">
+                  <div className="p-3 bg-slate-50/70 rounded-lg">
                     <span className="text-slate-400 font-medium block">Email</span>
                     <span className="font-semibold text-slate-800">{member.email || "None"}</span>
                   </div>
 
-                  <div className="p-3 bg-slate-50/70 rounded-lg border border-slate-100">
+                  <div className="p-3 bg-slate-50/70 rounded-lg">
                     <span className="text-slate-400 font-medium block">Date of Birth</span>
                     <span className="font-semibold text-slate-800">{formatDate(member.dob)}</span>
                   </div>
 
-                  <div className="p-3 bg-slate-50/70 rounded-lg border border-slate-100">
+                  <div className="p-3 bg-slate-50/70 rounded-lg">
                     <span className="text-slate-400 font-medium block">Gender</span>
                     <span className="font-semibold text-slate-800">{member.gender || "Male"}</span>
                   </div>
 
-                  <div className="p-3 bg-slate-50/70 rounded-lg border border-slate-100">
+                  <div className="p-3 bg-slate-50/70 rounded-lg">
                     <span className="text-slate-400 font-medium block">Occupation & Designation</span>
                     <span className="font-semibold text-slate-800">
                       {member.occupation ? `${member.occupation} (${member.designation || "Staff"})` : "None"}
                     </span>
                   </div>
 
-                  <div className="p-3 bg-slate-50/70 rounded-lg border border-slate-100">
+                  <div className="p-3 bg-slate-50/70 rounded-lg">
                     <span className="text-slate-400 font-medium block">Marital Status</span>
                     <span className="font-semibold text-slate-800">
                       {member.isMarried
@@ -589,24 +589,24 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
                     </span>
                   </div>
 
-                  <div className="p-3 bg-slate-50/70 rounded-lg border border-slate-100">
+                  <div className="p-3 bg-slate-50/70 rounded-lg">
                     <span className="text-slate-400 font-medium block">Referred By</span>
                     <span className="font-semibold text-slate-800">{member.referredBy || "Direct Walk-in"}</span>
                   </div>
 
-                  <div className="p-3 bg-slate-50/70 rounded-lg border border-slate-100">
+                  <div className="p-3 bg-slate-50/70 rounded-lg">
                     <span className="text-slate-400 font-medium block">Assigned Representative</span>
                     <span className="font-semibold text-slate-800">{member.representative || "None"}</span>
                   </div>
                 </div>
 
-                <div className="p-3 bg-slate-50/70 rounded-lg border border-slate-100">
+                <div className="p-3 bg-slate-50/70 rounded-lg">
                   <span className="text-slate-400 font-medium block">Address</span>
                   <span className="font-medium text-slate-800">{member.address || "No address on record"}</span>
                 </div>
 
                 {member.notes && (
-                  <div className="p-3 bg-slate-50/70 rounded-lg border border-slate-100">
+                  <div className="p-3 bg-slate-50/70 rounded-lg">
                     <span className="text-slate-400 font-medium block">Notes</span>
                     <p className="text-slate-700 mt-1">{member.notes}</p>
                   </div>
@@ -820,7 +820,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
                                       disabled={sendingWaPaymentId === pm.id}
                                       className={`px-2 py-1 rounded text-xs font-semibold inline-flex items-center gap-1 transition active:scale-95 disabled:opacity-50 ${
                                         pm.whatsappSentAt
-                                          ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 hover:bg-emerald-100"
+                                          ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700 hover:bg-emerald-100"
                                           : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
                                       }`}
                                       title={
@@ -984,7 +984,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
                 <select
                   value={selectedPlanId}
                   onChange={(e) => handlePlanChange(e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white font-medium"
+                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white font-medium"
                 >
                   {plans.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -1002,7 +1002,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
                   type="date"
                   value={renewalStartDate}
                   onChange={(e) => setRenewalStartDate(e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg"
+                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg"
                 />
               </div>
 
@@ -1020,7 +1020,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
                       setRenewalTotal(val);
                       if (renewalPaid > val) setRenewalPaid(val);
                     }}
-                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg font-semibold"
+                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg font-semibold"
                   />
                 </div>
 
@@ -1035,7 +1035,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
                       const raw = e.target.value.replace(/^0+(?=\d)/, "");
                       setRenewalPaid(raw === "" ? 0 : Number(raw));
                     }}
-                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 rounded-lg font-semibold text-emerald-700 dark:text-emerald-400 bg-white dark:bg-slate-800"
+                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-lg font-semibold text-emerald-700 dark:text-emerald-400 bg-white dark:bg-slate-800"
                   />
                 </div>
               </div>
@@ -1052,7 +1052,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
                 <select
                   value={renewalMethod}
                   onChange={(e) => setRenewalMethod(e.target.value as PaymentMethod)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                 >
                   <option value="UPI">UPI (GPay / PhonePe / Paytm)</option>
                   <option value="CASH">Cash</option>

@@ -406,7 +406,7 @@ export function ReportsClient({ data }: ReportsClientProps) {
                     setLedgerSearch(e.target.value);
                     setLedgerPage(1);
                   }}
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-slate-900 dark:text-white"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 text-slate-900 dark:text-white"
                 />
               </div>
 
@@ -541,7 +541,7 @@ export function ReportsClient({ data }: ReportsClientProps) {
                   </tbody>
                   {/* Footer Totals */}
                   <tfoot>
-                    <tr className="bg-slate-50 dark:bg-slate-800/80 border-t-2 border-slate-300 dark:border-slate-700 font-bold text-xs text-slate-900 dark:text-white">
+                    <tr className="bg-slate-50 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-700 font-bold text-xs text-slate-900 dark:text-white">
                       <td colSpan={5} className="py-3 px-4">
                         TOTAL SUMMARY ({filteredLedger.length} Transactions)
                       </td>
@@ -595,7 +595,7 @@ export function ReportsClient({ data }: ReportsClientProps) {
                     placeholder="Search plan name or price..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-slate-900 dark:text-white"
+                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 text-slate-900 dark:text-white"
                   />
                 </div>
                 <button
@@ -686,7 +686,7 @@ export function ReportsClient({ data }: ReportsClientProps) {
                     return (
                       <div
                         key={plan.id || plan.name}
-                        className="p-3.5 bg-white dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col justify-between hover:border-slate-300 transition group"
+                        className="p-3.5 bg-white dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col justify-between hover:border-slate-200 transition group"
                       >
                         <div>
                           <div className="flex items-center justify-between gap-2 mb-2">
@@ -808,7 +808,7 @@ export function ReportsClient({ data }: ReportsClientProps) {
                 placeholder="Search member, receipt #, or item description..."
                 value={otherSearch}
                 onChange={(e) => setOtherSearch(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-slate-900 dark:text-white"
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 text-slate-900 dark:text-white"
               />
             </div>
             <span className="text-xs text-slate-400">

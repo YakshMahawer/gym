@@ -369,7 +369,7 @@ export function MemberForm({
                     type="text"
                     value={formData.memberId}
                     onChange={(e) => setFormData({ ...formData, memberId: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg bg-slate-50 font-mono font-bold text-slate-900 focus:ring-2 focus:ring-slate-900"
+                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-slate-50 font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20"
                   />
                   <span className="text-[10px] text-slate-400 mt-0.5 block">
                     Unique 4-digit ID (e.g. 1001). Auto-generated sequentially from the last entry.
@@ -392,7 +392,7 @@ export function MemberForm({
                         setRefDropdownOpen(true);
                       }}
                       onFocus={() => setRefDropdownOpen(true)}
-                      className="w-full pl-3 pr-8 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900"
+                      className="w-full pl-3 pr-8 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20"
                     />
                     {refSearch ? (
                       <button
@@ -451,7 +451,7 @@ export function MemberForm({
                     placeholder="First Name"
                     value={formData.firstName}
                     onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900"
+                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20"
                   />
                 </div>
 
@@ -464,7 +464,7 @@ export function MemberForm({
                     placeholder="Last Name"
                     value={formData.lastName || ""}
                     onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900"
+                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20"
                   />
                 </div>
               </div>
@@ -480,7 +480,7 @@ export function MemberForm({
                     placeholder="10-digit number"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 font-mono"
+                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-mono"
                   />
                 </div>
 
@@ -493,7 +493,7 @@ export function MemberForm({
                     placeholder="email@domain.com"
                     value={formData.email || ""}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900"
+                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20"
                   />
                 </div>
 
@@ -504,7 +504,7 @@ export function MemberForm({
                   <select
                     value={formData.gender || "Male"}
                     onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white"
+                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white"
                   >
                     <option value="Male">Male</option>
                     <option value="Female">Female</option>
@@ -522,7 +522,7 @@ export function MemberForm({
                     type="date"
                     value={formData.dob || ""}
                     onChange={(e) => setFormData({ ...formData, dob: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg"
+                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg"
                   />
                 </div>
 
@@ -534,7 +534,7 @@ export function MemberForm({
                     type="date"
                     value={formData.enrollDate || ""}
                     onChange={(e) => setFormData({ ...formData, enrollDate: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg"
+                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg"
                   />
                 </div>
 
@@ -547,7 +547,7 @@ export function MemberForm({
                     onChange={(e) =>
                       setFormData({ ...formData, representative: e.target.value })
                     }
-                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white"
+                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white"
                   >
                     <option value="-">-</option>
                     <option value="Coach Vikram">Coach Vikram</option>
@@ -564,7 +564,7 @@ export function MemberForm({
                   placeholder="Street, locality, city"
                   value={formData.address || ""}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900"
+                  className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20"
                 />
               </div>
 
@@ -606,7 +606,7 @@ export function MemberForm({
                     id="isMarried"
                     checked={Boolean(formData.isMarried)}
                     onChange={(e) => setFormData({ ...formData, isMarried: e.target.checked })}
-                    className="w-4 h-4 text-slate-900 rounded border-slate-300"
+                    className="w-4 h-4 text-slate-900 rounded border-slate-200"
                   />
                   <label htmlFor="isMarried" className="text-xs font-semibold text-slate-800 cursor-pointer">
                     Married
@@ -622,7 +622,7 @@ export function MemberForm({
                         placeholder="Spouse Name"
                         value={formData.spouseName || ""}
                         onChange={(e) => setFormData({ ...formData, spouseName: e.target.value })}
-                        className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg"
+                        className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg"
                       />
                     </div>
                     <div>
@@ -631,7 +631,7 @@ export function MemberForm({
                         type="date"
                         value={formData.spouseBirthDate || ""}
                         onChange={(e) => setFormData({ ...formData, spouseBirthDate: e.target.value })}
-                        className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg"
+                        className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg"
                       />
                     </div>
                     <div>
@@ -640,7 +640,7 @@ export function MemberForm({
                         type="date"
                         value={formData.anniversaryDate || ""}
                         onChange={(e) => setFormData({ ...formData, anniversaryDate: e.target.value })}
-                        className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg"
+                        className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg"
                       />
                     </div>
                   </div>
@@ -655,7 +655,7 @@ export function MemberForm({
                     placeholder="e.g. Software Engineer, Business"
                     value={formData.occupation || ""}
                     onChange={(e) => setFormData({ ...formData, occupation: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg"
+                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg"
                   />
                 </div>
 
@@ -666,7 +666,7 @@ export function MemberForm({
                     placeholder="e.g. Manager"
                     value={formData.designation || ""}
                     onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg"
+                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg"
                   />
                 </div>
               </div>
@@ -677,7 +677,7 @@ export function MemberForm({
                   <select
                     value={formData.source || "Walk-in"}
                     onChange={(e) => setFormData({ ...formData, source: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white"
+                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white"
                   >
                     <option value="Walk-in">Walk-in</option>
                     <option value="Instagram">Instagram / Social Media</option>
@@ -693,7 +693,7 @@ export function MemberForm({
                   <select
                     value={formData.programme || "General Fitness"}
                     onChange={(e) => setFormData({ ...formData, programme: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white"
+                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white"
                   >
                     <option value="General Fitness">General Fitness</option>
                     <option value="Weight Loss">Weight Loss</option>
@@ -708,7 +708,7 @@ export function MemberForm({
                 <button
                   type="button"
                   onClick={() => setActiveTab("basic")}
-                  className="px-3.5 py-1.5 border border-slate-300 text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-50 transition"
+                  className="px-3.5 py-1.5 border border-slate-200 text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-50 transition"
                 >
                   ← Back to Basic Info
                 </button>
@@ -791,7 +791,7 @@ export function MemberForm({
                   placeholder="Allergies, past surgeries, or medications..."
                   value={formData.qOtherHealthIssues || ""}
                   onChange={(e) => setFormData({ ...formData, qOtherHealthIssues: e.target.value })}
-                  className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg"
+                  className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg"
                 />
               </div>
 
@@ -799,7 +799,7 @@ export function MemberForm({
                 <button
                   type="button"
                   onClick={() => setActiveTab("additional")}
-                  className="px-3.5 py-1.5 border border-slate-300 text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-50 transition"
+                  className="px-3.5 py-1.5 border border-slate-200 text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-50 transition"
                 >
                   ← Back
                 </button>
@@ -868,7 +868,7 @@ export function MemberForm({
                     <select
                       value={formData.planName}
                       onChange={(e) => handlePlanSelect(e.target.value)}
-                      className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white font-medium"
+                      className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white font-medium"
                     >
                       <option value="">-- No Plan Selected (Assign Later) --</option>
                       {plans.map((p) => (
@@ -899,7 +899,7 @@ export function MemberForm({
                             endDate: end.toISOString().split("T")[0],
                           });
                         }}
-                        className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg"
+                        className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg"
                       />
                     </div>
 
@@ -909,7 +909,7 @@ export function MemberForm({
                         type="date"
                         value={formData.endDate}
                         onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
-                        className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg"
+                        className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg"
                       />
                     </div>
                   </div>
@@ -927,7 +927,7 @@ export function MemberForm({
                         const raw = e.target.value.replace(/^0+(?=\d)/, "");
                         setFormData({ ...formData, totalAmount: raw === "" ? 0 : Number(raw) });
                       }}
-                      className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg font-semibold text-slate-800"
+                      className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg font-semibold text-slate-800"
                     />
                   </div>
 
@@ -962,7 +962,7 @@ export function MemberForm({
                         const raw = e.target.value.replace(/^0+(?=\d)/, "");
                         setFormData({ ...formData, paidAmount: raw === "" ? 0 : Number(raw) });
                       }}
-                      className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg font-semibold text-emerald-700"
+                      className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg font-semibold text-emerald-700"
                     />
                   </div>
 
@@ -982,7 +982,7 @@ export function MemberForm({
                       onChange={(e) =>
                         setFormData({ ...formData, paymentMethod: e.target.value as PaymentMethod })
                       }
-                      className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white"
+                      className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white"
                     >
                       <option value="UPI">UPI (GPay, PhonePe, Paytm)</option>
                       <option value="CASH">Cash</option>
@@ -999,7 +999,7 @@ export function MemberForm({
                       placeholder="e.g. Transaction Ref / Notes"
                       value={formData.paymentNotes || ""}
                       onChange={(e) => setFormData({ ...formData, paymentNotes: e.target.value })}
-                      className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg"
+                      className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg"
                     />
                   </div>
                 </div>
@@ -1010,7 +1010,7 @@ export function MemberForm({
                 <button
                   type="button"
                   onClick={() => setActiveTab("health")}
-                  className="px-3.5 py-1.5 border border-slate-300 text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-50 transition"
+                  className="px-3.5 py-1.5 border border-slate-200 text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-50 transition"
                 >
                   ← Back
                 </button>

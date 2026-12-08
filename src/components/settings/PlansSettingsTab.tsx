@@ -263,7 +263,7 @@ export function PlansSettingsTab() {
             placeholder="Search plans..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-sky-500 text-slate-900 dark:text-white"
+            className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 dark:focus:ring-sky-500 text-slate-900 dark:text-white"
           />
         </div>
       </div>
@@ -488,7 +488,7 @@ export function PlansSettingsTab() {
                   placeholder="e.g. 1 Year Premium Membership or 1 Month PT"
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-sky-500"
+                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 dark:focus:ring-sky-500"
                 />
               </div>
 
@@ -505,7 +505,7 @@ export function PlansSettingsTab() {
                     placeholder="e.g. 5000"
                     value={formPrice}
                     onChange={(e) => setFormPrice(e.target.value)}
-                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-sky-500"
+                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 dark:focus:ring-sky-500"
                   />
                 </div>
 
@@ -520,7 +520,7 @@ export function PlansSettingsTab() {
                     placeholder="e.g. 30, 90, 365"
                     value={formDuration}
                     onChange={(e) => setFormDuration(e.target.value)}
-                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-sky-500"
+                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 dark:focus:ring-sky-500"
                   />
                 </div>
               </div>
@@ -536,7 +536,7 @@ export function PlansSettingsTab() {
                   placeholder="e.g. 12, 24, 36 sessions"
                   value={formSessions}
                   onChange={(e) => setFormSessions(e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-sky-500"
+                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 dark:focus:ring-sky-500"
                 />
               </div>
 
@@ -550,7 +550,7 @@ export function PlansSettingsTab() {
                   placeholder="Briefly describe what this plan includes..."
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-sky-500"
+                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 dark:focus:ring-sky-500"
                 />
               </div>
 

@@ -155,7 +155,7 @@ export function EnquiryListClient({ enquiries, plans = [] }: EnquiryListClientPr
             placeholder="Search by name, phone, plan..."
             value={search}
             onChange={(e) => handleSearchChange(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
+            className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20"
           />
         </div>
 
@@ -296,7 +296,7 @@ export function EnquiryListClient({ enquiries, plans = [] }: EnquiryListClientPr
                         }
                         className={`py-1.5 px-2 border rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition ${
                           enq.scheduledWhatsApp?.status === "PENDING"
-                            ? "bg-indigo-50 hover:bg-indigo-100 border-indigo-300 text-indigo-900 font-bold"
+                            ? "bg-indigo-50 hover:bg-indigo-100 border-indigo-200 text-indigo-900 font-bold"
                             : "bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-800"
                         }`}
                         title={
@@ -443,7 +443,7 @@ export function EnquiryListClient({ enquiries, plans = [] }: EnquiryListClientPr
                               }
                               className={`px-2 py-1 border rounded text-xs font-semibold inline-flex items-center gap-1 transition ${
                                 enq.scheduledWhatsApp?.status === "PENDING"
-                                  ? "bg-indigo-50 hover:bg-indigo-100 border-indigo-300 text-indigo-900 font-bold"
+                                  ? "bg-indigo-50 hover:bg-indigo-100 border-indigo-200 text-indigo-900 font-bold"
                                   : "bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800"
                               }`}
                               title={
