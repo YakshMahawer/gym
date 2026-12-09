@@ -1517,21 +1517,13 @@ class SandboxStore {
     const monthStart = startOfMonth(now).getTime();
     const monthEnd = endOfMonth(now).getTime();
 
-    // Counts
-    let subSoldToday = 0, subSoldWeek = 0, subSoldMonth = 0;
-    for (const s of data.subscriptions) {
-      const t = new Date(s.startDate).getTime();
-      if (t >= todayStart && t <= todayEnd) subSoldToday++;
-      if (t >= weekStart && t <= weekEnd) subSoldWeek++;
-      if (t >= monthStart && t <= monthEnd) subSoldMonth++;
-    }
-
-    let ptSoldToday = 0, ptSoldWeek = 0, ptSoldMonth = 0;
-    for (const pt of data.ptSubscriptions) {
-      const t = new Date(pt.startDate).getTime();
-      if (t >= todayStart && t <= todayEnd) ptSoldToday++;
-      if (t >= weekStart && t <= weekEnd) ptSoldWeek++;
-      if (t >= monthStart && t <= monthEnd) ptSoldMonth++;
+    // Enrolled members count
+    let enrolledToday = 0, enrolledWeek = 0, enrolledMonth = 0;
+    for (const m of data.members) {
+      const t = new Date(m.enrollDate).getTime();
+      if (t >= todayStart && t <= todayEnd) enrolledToday++;
+      if (t >= weekStart && t <= weekEnd) enrolledWeek++;
+      if (t >= monthStart && t <= monthEnd) enrolledMonth++;
     }
 
     let salesToday = 0, salesWeek = 0, salesMonth = 0;
@@ -1686,9 +1678,9 @@ class SandboxStore {
     return {
       metrics: {
         sold: {
-          today: subSoldToday + ptSoldToday,
-          week: subSoldWeek + ptSoldWeek,
-          month: subSoldMonth + ptSoldMonth,
+          today: enrolledToday,
+          week: enrolledWeek,
+          month: enrolledMonth,
         },
         sales: {
           today: salesToday,

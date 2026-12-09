@@ -1,11 +1,36 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, addDays } from "date-fns";
+import { addDays, endOfDay } from "date-fns";
 import { sanitizeWhatsAppPhone } from "@/lib/whatsapp";
 import { getSessionUser } from "@/lib/auth";
 
 export type Timeframe = "today" | "week" | "month";
+
+/** Computes IST (UTC+05:30) day, Monday-start week, and month boundaries in UTC. */
+function getISTBounds(now: Date) {
+  const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+  const ist = new Date(now.getTime() + IST_OFFSET_MS);
+  const y = ist.getUTCFullYear();
+  const m = ist.getUTCMonth();
+  const d = ist.getUTCDate();
+  const day = ist.getUTCDay();
+  const diffToMonday = day === 0 ? 6 : day - 1;
+
+  const toUtcStart = (yr: number, mo: number, dt: number) =>
+    new Date(Date.UTC(yr, mo, dt, 0, 0, 0, 0) - IST_OFFSET_MS);
+  const toUtcEnd = (yr: number, mo: number, dt: number) =>
+    new Date(Date.UTC(yr, mo, dt, 23, 59, 59, 999) - IST_OFFSET_MS);
+
+  return {
+    todayStart: toUtcStart(y, m, d),
+    todayEnd: toUtcEnd(y, m, d),
+    weekStart: toUtcStart(y, m, d - diffToMonday),
+    weekEnd: toUtcEnd(y, m, d - diffToMonday + 6),
+    monthStart: toUtcStart(y, m, 1),
+    monthEnd: toUtcEnd(y, m + 1, 0),
+  };
+}
 
 export async function getDashboardData() {
   const session = await getSessionUser();
@@ -16,24 +41,14 @@ export async function getDashboardData() {
 
   const now = new Date();
 
-  // Date ranges
-  const todayStart = startOfDay(now);
-  const todayEnd = endOfDay(now);
-
-  const weekStart = startOfWeek(now, { weekStartsOn: 1 }); // Monday start
-  const weekEnd = endOfWeek(now, { weekStartsOn: 1 });
-
-  const monthStart = startOfMonth(now);
-  const monthEnd = endOfMonth(now);
+  // IST Date ranges (consistent across local Windows and UTC deployment)
+  const { todayStart, todayEnd, weekStart, weekEnd, monthStart, monthEnd } = getISTBounds(now);
 
   // Concurrently execute all dashboard queries in parallel for maximum speed
   const [
-    subSoldToday,
-    subSoldWeek,
-    subSoldMonth,
-    ptSoldToday,
-    ptSoldWeek,
-    ptSoldMonth,
+    enrolledToday,
+    enrolledWeek,
+    enrolledMonth,
     paymentsToday,
     paymentsWeek,
     paymentsMonth,
@@ -50,24 +65,15 @@ export async function getDashboardData() {
     expiringPTs,
     allMembers,
   ] = await Promise.all([
-    // 1. Memberships & PT Sold (based on subscription & PT start date)
-    prisma.memberSubscription.count({
-      where: { startDate: { gte: todayStart, lte: todayEnd } },
+    // 1. Enrolled Members (based on member enrollDate, not future/backdated plan startDate)
+    prisma.member.count({
+      where: { enrollDate: { gte: todayStart, lte: todayEnd } },
     }),
-    prisma.memberSubscription.count({
-      where: { startDate: { gte: weekStart, lte: weekEnd } },
+    prisma.member.count({
+      where: { enrollDate: { gte: weekStart, lte: weekEnd } },
     }),
-    prisma.memberSubscription.count({
-      where: { startDate: { gte: monthStart, lte: monthEnd } },
-    }),
-    prisma.memberPT.count({
-      where: { startDate: { gte: todayStart, lte: todayEnd } },
-    }),
-    prisma.memberPT.count({
-      where: { startDate: { gte: weekStart, lte: weekEnd } },
-    }),
-    prisma.memberPT.count({
-      where: { startDate: { gte: monthStart, lte: monthEnd } },
+    prisma.member.count({
+      where: { enrollDate: { gte: monthStart, lte: monthEnd } },
     }),
 
     // 2. Sales Aggregate (Payments table includes Membership, PT, and Due Clearances)
@@ -321,9 +327,9 @@ export async function getDashboardData() {
   return {
     metrics: {
       sold: {
-        today: subSoldToday + ptSoldToday,
-        week: subSoldWeek + ptSoldWeek,
-        month: subSoldMonth + ptSoldMonth,
+        today: enrolledToday,
+        week: enrolledWeek,
+        month: enrolledMonth,
       },
       sales: {
         today: paymentsToday._sum.amount || 0,

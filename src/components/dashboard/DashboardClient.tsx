@@ -198,11 +198,11 @@ export function DashboardClient({ data }: DashboardDataProps) {
       {/* 4 Minimal Metric Cards - 2x2 grid on mobile, 4-col on desktop */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         
-        {/* Card 1: Memberships Sold */}
+        {/* Card 1: Enrolled Members */}
         <div className="bg-white rounded-xl p-3.5 sm:p-5 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col justify-between transition hover:border-slate-200">
           <div className="flex items-center justify-between">
             <span className="text-[11px] sm:text-xs font-semibold text-slate-500">
-              Sold
+              Enrolled
             </span>
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
               <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
