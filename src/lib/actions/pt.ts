@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { PaymentMethod, PTStatus } from "@prisma/client";
 import { getNextSequentialReceiptNo } from "@/lib/actions/payments";
 import { getSessionUser } from "@/lib/auth";
@@ -97,6 +97,7 @@ export async function addOrRenewMemberPT(input: AddMemberPTInput): Promise<
 
     try {
       revalidatePath(`/portal/members/${input.memberId}`);
+      revalidateTag("members");
       revalidatePath("/portal/members");
       revalidatePath("/portal/payments");
       revalidatePath("/portal/reports");
@@ -146,6 +147,7 @@ export async function updatePTSessions(ptId: string, completedSessions: number) 
 
     try {
       revalidatePath(`/portal/members/${pt.memberId}`);
+      revalidateTag("members");
       revalidatePath("/portal/members");
       revalidatePath("/portal");
     } catch {

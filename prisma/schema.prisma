@@ -149,6 +149,7 @@ model MemberSubscription {
   updatedAt   DateTime           @updatedAt
 
   @@index([memberId])
+  @@index([memberId, createdAt(sort: Desc)])
   @@index([status])
   @@index([endDate])
 }
@@ -175,6 +176,7 @@ model MemberPT {
   updatedAt         DateTime  @updatedAt
 
   @@index([memberId])
+  @@index([memberId, createdAt(sort: Desc)])
   @@index([status])
   @@index([endDate])
 }

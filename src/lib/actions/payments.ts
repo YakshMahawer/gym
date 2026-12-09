@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { PaymentMethod } from "@prisma/client";
 import { getSessionUser } from "@/lib/auth";
 import { getFiscalYear } from "@/lib/utils";
@@ -327,6 +327,7 @@ export async function addPayment(input: AddPaymentInput) {
     try {
       revalidatePath("/portal/payments");
       revalidatePath(`/portal/members/${input.memberId}`);
+      revalidateTag("members");
       revalidatePath("/portal/members");
       revalidatePath("/portal/reports");
       revalidatePath("/portal");
@@ -417,6 +418,7 @@ export async function deletePayment(paymentId: string) {
     try {
       revalidatePath("/portal/payments");
       revalidatePath(`/portal/members/${memberId}`);
+      revalidateTag("members");
       revalidatePath("/portal/members");
       revalidatePath("/portal/reports");
       revalidatePath("/portal");
@@ -540,6 +542,7 @@ export async function updatePaymentDate(input: {
     try {
       revalidatePath("/portal/payments");
       revalidatePath(`/portal/members/${targetPayment.memberId}`);
+      revalidateTag("members");
       revalidatePath("/portal/members");
       revalidatePath("/portal/reports");
       revalidatePath("/portal");
@@ -605,6 +608,7 @@ export async function resequenceAllReceipts() {
 
     try {
       revalidatePath("/portal/payments");
+      revalidateTag("members");
       revalidatePath("/portal/members");
       revalidatePath("/portal/reports");
       revalidatePath("/portal");

@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { extractNumericId, normalizeMemberId } from "@/lib/utils";
 import { getNextSequentialReceiptNo } from "@/lib/actions/payments";
 import { PaymentMethod, MembershipStatus } from "@prisma/client";
@@ -81,6 +81,150 @@ export async function getNextMemberId(): Promise<string> {
   }
 }
 
+type CompactSubTuple = [string, string, string, string, number, string];
+type CompactPtTuple = [string, string, string, string, number, string];
+type CompactMemberTuple = [
+  string, // id
+  string, // memberId
+  string, // fullName
+  string, // phone
+  string, // email
+  string, // gender
+  string, // enrollDate ISO
+  string, // representative
+  string, // membershipStatus
+  CompactSubTuple | 0,
+  CompactPtTuple | 0,
+];
+
+interface RawMemberDirectoryRow {
+  id: string;
+  memberId: string;
+  fullName: string;
+  email: string | null;
+  phone: string;
+  gender: string | null;
+  enrollDate: Date;
+  representative: string | null;
+  membershipStatus: string;
+  subId: string | null;
+  subPlanName: string | null;
+  subStartDate: Date | null;
+  subEndDate: Date | null;
+  subDueAmount: number | null;
+  subStatus: string | null;
+  ptId: string | null;
+  ptPlanName: string | null;
+  ptTrainerName: string | null;
+  ptEndDate: Date | null;
+  ptDueAmount: number | null;
+  ptStatus: string | null;
+}
+
+/** Fetches the full member directory in a single indexed LATERAL query as compact tuples (<1 MB) for Next.js Data Cache. */
+const getCachedMembersTuples = unstable_cache(
+  async (): Promise<CompactMemberTuple[]> => {
+    const rows = await prisma.$queryRaw<RawMemberDirectoryRow[]>`
+      SELECT
+        m."id", m."memberId", m."fullName", m."email", m."phone", m."gender",
+        m."enrollDate", m."representative", m."membershipStatus",
+        s."id" AS "subId", s."planName" AS "subPlanName", s."startDate" AS "subStartDate",
+        s."endDate" AS "subEndDate", s."dueAmount" AS "subDueAmount", s."status" AS "subStatus",
+        pt."id" AS "ptId", pt."planName" AS "ptPlanName", pt."trainerName" AS "ptTrainerName",
+        pt."endDate" AS "ptEndDate", pt."dueAmount" AS "ptDueAmount", pt."status" AS "ptStatus"
+      FROM "Member" m
+      LEFT JOIN LATERAL (
+        SELECT "id", "planName", "startDate", "endDate", "dueAmount", "status"
+        FROM "MemberSubscription"
+        WHERE "memberId" = m."id"
+        ORDER BY "createdAt" DESC
+        LIMIT 1
+      ) s ON true
+      LEFT JOIN LATERAL (
+        SELECT "id", "planName", "trainerName", "endDate", "dueAmount", "status"
+        FROM "MemberPT"
+        WHERE "memberId" = m."id"
+        ORDER BY "createdAt" DESC
+        LIMIT 1
+      ) pt ON true
+    `;
+
+    rows.sort((a, b) => (extractNumericId(b.memberId) || 0) - (extractNumericId(a.memberId) || 0));
+
+    return rows.map((r) => [
+      r.id,
+      r.memberId,
+      r.fullName,
+      r.phone,
+      r.email || "",
+      r.gender || "",
+      r.enrollDate ? new Date(r.enrollDate).toISOString() : "",
+      r.representative || "",
+      r.membershipStatus,
+      r.subId
+        ? [
+            r.subId,
+            r.subPlanName || "",
+            r.subStartDate ? new Date(r.subStartDate).toISOString() : "",
+            r.subEndDate ? new Date(r.subEndDate).toISOString() : "",
+            r.subDueAmount || 0,
+            r.subStatus || "ACTIVE",
+          ]
+        : 0,
+      r.ptId
+        ? [
+            r.ptId,
+            r.ptPlanName || "",
+            r.ptTrainerName || "",
+            r.ptEndDate ? new Date(r.ptEndDate).toISOString() : "",
+            r.ptDueAmount || 0,
+            r.ptStatus || "ACTIVE",
+          ]
+        : 0,
+    ]);
+  },
+  ["members-directory-v1"],
+  { tags: ["members"], revalidate: 300 }
+);
+
+function expandMemberTuples(tuples: CompactMemberTuple[]) {
+  return tuples.map((t) => ({
+    id: t[0],
+    memberId: t[1],
+    fullName: t[2],
+    phone: t[3],
+    email: t[4] || null,
+    gender: t[5] || null,
+    enrollDate: t[6],
+    representative: t[7] || null,
+    membershipStatus: t[8],
+    subscriptions: t[9]
+      ? [
+          {
+            id: t[9][0],
+            planName: t[9][1],
+            startDate: t[9][2],
+            endDate: t[9][3],
+            dueAmount: t[9][4],
+            status: t[9][5],
+          },
+        ]
+      : [],
+    ptSubscriptions: t[10]
+      ? [
+          {
+            id: t[10][0],
+            planName: t[10][1],
+            trainerName: t[10][2] || null,
+            endDate: t[10][3],
+            dueAmount: t[10][4],
+            status: t[10][5],
+          },
+        ]
+      : [],
+  }));
+}
+
 export async function getMembers(filters?: {
   search?: string;
   status?: string;
@@ -92,6 +236,18 @@ export async function getMembers(filters?: {
     if (session?.username === "developer") {
       const { sandboxStore } = await import("@/lib/sandbox-store");
       return sandboxStore.getMembers(filters);
+    }
+
+    const hasFilters = Boolean(
+      filters?.search ||
+        (filters?.status && filters.status !== "ALL") ||
+        (filters?.ptStatus && filters.ptStatus !== "ALL") ||
+        filters?.hasDue
+    );
+
+    if (!hasFilters) {
+      const tuples = await getCachedMembersTuples();
+      return expandMemberTuples(tuples) as any;
     }
 
     const now = new Date();
@@ -175,17 +331,12 @@ export async function getMembers(filters?: {
       select: {
         id: true,
         memberId: true,
-        firstName: true,
-        lastName: true,
         fullName: true,
         email: true,
         phone: true,
         gender: true,
-        dob: true,
-        address: true,
         enrollDate: true,
         representative: true,
-        referredBy: true,
         membershipStatus: true,
         subscriptions: {
           orderBy: { createdAt: "desc" },
@@ -195,8 +346,6 @@ export async function getMembers(filters?: {
             planName: true,
             startDate: true,
             endDate: true,
-            totalAmount: true,
-            paidAmount: true,
             dueAmount: true,
             status: true,
           },
@@ -208,14 +357,9 @@ export async function getMembers(filters?: {
             id: true,
             planName: true,
             trainerName: true,
-            startDate: true,
             endDate: true,
-            totalAmount: true,
-            paidAmount: true,
             dueAmount: true,
             status: true,
-            totalSessions: true,
-            completedSessions: true,
           },
         },
       },
@@ -473,6 +617,7 @@ export async function createMember(input: CreateMemberInput) {
       });
     }
 
+    revalidateTag("members");
     revalidatePath("/portal/members");
     revalidatePath("/portal/payments");
     revalidatePath("/portal/reports");
@@ -581,6 +726,7 @@ export async function updateMember(id: string, input: Partial<CreateMemberInput>
     }
 
     revalidatePath(`/portal/members/${id}`);
+    revalidateTag("members");
     revalidatePath("/portal/members");
     revalidatePath("/portal/payments");
     revalidatePath("/portal/reports");
@@ -628,6 +774,7 @@ export async function deleteMember(id: string) {
       });
     }
 
+    revalidateTag("members");
     revalidatePath("/portal/members");
     revalidatePath("/portal/payments");
     revalidatePath("/portal/reports");
@@ -719,6 +866,7 @@ export async function renewSubscription(data: {
     }
 
     revalidatePath(`/portal/members/${data.memberId}`);
+    revalidateTag("members");
     revalidatePath("/portal/members");
     revalidatePath("/portal/payments");
     revalidatePath("/portal/reports");

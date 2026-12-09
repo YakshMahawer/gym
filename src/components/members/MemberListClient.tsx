@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -60,122 +60,134 @@ export function MemberListClient({ members }: MemberListClientProps) {
     ptId?: string;
   } | null>(null);
 
-  const now = new Date();
+  const now = useMemo(() => new Date(), [members]);
 
   // Extract unique plans from member dataset
-  const uniquePlans = Array.from(
-    new Set(
-      members
-        .flatMap((m) => m.subscriptions?.map((s: any) => s.planName) || [])
-        .filter(Boolean)
-    )
-  ).sort();
+  const uniquePlans = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          members
+            .flatMap((m) => m.subscriptions?.map((s: any) => s.planName) || [])
+            .filter(Boolean)
+        )
+      ).sort(),
+    [members]
+  );
 
-  const filteredMembers = members.filter((m) => {
-    const q = search.toLowerCase().trim();
-    // General search matches full name, phone number, and email (ID is now handled by dedicated ID search)
-    const matchesSearch =
-      !q ||
-      m.fullName.toLowerCase().includes(q) ||
-      m.phone.includes(q) ||
-      (m.email && m.email.toLowerCase().includes(q));
+  const filteredMembers = useMemo(
+    () =>
+      members.filter((m) => {
+        const q = search.toLowerCase().trim();
+        // General search matches full name, phone number, and email (ID is now handled by dedicated ID search)
+        const matchesSearch =
+          !q ||
+          m.fullName.toLowerCase().includes(q) ||
+          m.phone.includes(q) ||
+          (m.email && m.email.toLowerCase().includes(q));
 
-    // Dedicated search by Member ID only
-    const idQ = idSearch.toLowerCase().trim().replace(/^#/, "");
-    const matchesId =
-      !idQ ||
-      Boolean(m.memberId && m.memberId.toLowerCase().includes(idQ));
+        // Dedicated search by Member ID only
+        const idQ = idSearch.toLowerCase().trim().replace(/^#/, "");
+        const matchesId =
+          !idQ ||
+          Boolean(m.memberId && m.memberId.toLowerCase().includes(idQ));
 
-    const latestSub = m.subscriptions?.[0];
-    const latestPT = m.ptSubscriptions?.[0];
-    const subDue = latestSub?.dueAmount || 0;
-    const ptDue = latestPT?.dueAmount || 0;
-    const totalDue = subDue + ptDue;
+        const latestSub = m.subscriptions?.[0];
+        const latestPT = m.ptSubscriptions?.[0];
+        const subDue = latestSub?.dueAmount || 0;
+        const ptDue = latestPT?.dueAmount || 0;
+        const totalDue = subDue + ptDue;
 
-    // Real-time dynamic status evaluation
-    const isSubActive = latestSub && latestSub.status === "ACTIVE" && new Date(latestSub.endDate) >= now;
-    const isSubExpired = latestSub && (latestSub.status === "EXPIRED" || new Date(latestSub.endDate) < now);
-    const isSubInactive = !latestSub || m.membershipStatus === "INACTIVE";
+        // Real-time dynamic status evaluation
+        const isSubActive = latestSub && latestSub.status === "ACTIVE" && new Date(latestSub.endDate) >= now;
+        const isSubExpired = latestSub && (latestSub.status === "EXPIRED" || new Date(latestSub.endDate) < now);
+        const isSubInactive = !latestSub || m.membershipStatus === "INACTIVE";
 
-    const matchesStatus =
-      statusFilter === "ALL"
-        ? true
-        : statusFilter === "ACTIVE"
-        ? isSubActive
-        : statusFilter === "INACTIVE"
-        ? isSubInactive
-        : statusFilter === "EXPIRED"
-        ? isSubExpired
-        : true;
+        const matchesStatus =
+          statusFilter === "ALL"
+            ? true
+            : statusFilter === "ACTIVE"
+            ? isSubActive
+            : statusFilter === "INACTIVE"
+            ? isSubInactive
+            : statusFilter === "EXPIRED"
+            ? isSubExpired
+            : true;
 
-    // PT Filter Match
-    const isPTActive = latestPT && latestPT.status === "ACTIVE" && new Date(latestPT.endDate) >= now;
-    const isPTExpired = latestPT && (latestPT.status === "EXPIRED" || new Date(latestPT.endDate) < now);
-    const hasNoPT = !latestPT;
+        // PT Filter Match
+        const isPTActive = latestPT && latestPT.status === "ACTIVE" && new Date(latestPT.endDate) >= now;
+        const isPTExpired = latestPT && (latestPT.status === "EXPIRED" || new Date(latestPT.endDate) < now);
+        const hasNoPT = !latestPT;
 
-    const matchesPT =
-      ptFilter === "ALL"
-        ? true
-        : ptFilter === "ACTIVE_PT"
-        ? isPTActive
-        : ptFilter === "EXPIRED_PT"
-        ? isPTExpired
-        : ptFilter === "NO_PT"
-        ? hasNoPT
-        : true;
+        const matchesPT =
+          ptFilter === "ALL"
+            ? true
+            : ptFilter === "ACTIVE_PT"
+            ? isPTActive
+            : ptFilter === "EXPIRED_PT"
+            ? isPTExpired
+            : ptFilter === "NO_PT"
+            ? hasNoPT
+            : true;
 
-    const matchesPlan =
-      planFilter === "ALL"
-        ? true
-        : latestSub?.planName === planFilter;
+        const matchesPlan =
+          planFilter === "ALL"
+            ? true
+            : latestSub?.planName === planFilter;
 
-    const matchesDue =
-      dueFilter === "ALL"
-        ? true
-        : dueFilter === "HAS_DUE"
-        ? totalDue > 0
-        : dueFilter === "PAID"
-        ? totalDue === 0
-        : true;
+        const matchesDue =
+          dueFilter === "ALL"
+            ? true
+            : dueFilter === "HAS_DUE"
+            ? totalDue > 0
+            : dueFilter === "PAID"
+            ? totalDue === 0
+            : true;
 
-    const matchesGender =
-      genderFilter === "ALL"
-        ? true
-        : (m.gender || "").toLowerCase() === genderFilter.toLowerCase();
+        const matchesGender =
+          genderFilter === "ALL"
+            ? true
+            : (m.gender || "").toLowerCase() === genderFilter.toLowerCase();
 
-    return matchesSearch && matchesId && matchesStatus && matchesPT && matchesPlan && matchesDue && matchesGender;
-  });
+        return matchesSearch && matchesId && matchesStatus && matchesPT && matchesPlan && matchesDue && matchesGender;
+      }),
+    [members, search, idSearch, statusFilter, ptFilter, planFilter, dueFilter, genderFilter, now]
+  );
 
   // Sorting
-  const sortedMembers = [...filteredMembers].sort((a, b) => {
-    if (sortBy === "ID_DESC") {
-      const numA = parseInt(a.memberId?.replace(/\D/g, "") || "0", 10);
-      const numB = parseInt(b.memberId?.replace(/\D/g, "") || "0", 10);
-      return numB - numA;
-    }
-    if (sortBy === "ID_ASC") {
-      const numA = parseInt(a.memberId?.replace(/\D/g, "") || "0", 10);
-      const numB = parseInt(b.memberId?.replace(/\D/g, "") || "0", 10);
-      return numA - numB;
-    }
-    if (sortBy === "NAME_ASC") {
-      return (a.fullName || "").localeCompare(b.fullName || "");
-    }
-    if (sortBy === "NAME_DESC") {
-      return (b.fullName || "").localeCompare(a.fullName || "");
-    }
-    if (sortBy === "EXPIRY_ASC") {
-      const endA = a.subscriptions?.[0]?.endDate ? new Date(a.subscriptions[0].endDate).getTime() : 9999999999999;
-      const endB = b.subscriptions?.[0]?.endDate ? new Date(b.subscriptions[0].endDate).getTime() : 9999999999999;
-      return endA - endB;
-    }
-    if (sortBy === "ENROLL_DESC") {
-      const enrollA = a.enrollDate ? new Date(a.enrollDate).getTime() : 0;
-      const enrollB = b.enrollDate ? new Date(b.enrollDate).getTime() : 0;
-      return enrollB - enrollA;
-    }
-    return 0;
-  });
+  const sortedMembers = useMemo(
+    () =>
+      [...filteredMembers].sort((a, b) => {
+        if (sortBy === "ID_DESC") {
+          const numA = parseInt(a.memberId?.replace(/\D/g, "") || "0", 10);
+          const numB = parseInt(b.memberId?.replace(/\D/g, "") || "0", 10);
+          return numB - numA;
+        }
+        if (sortBy === "ID_ASC") {
+          const numA = parseInt(a.memberId?.replace(/\D/g, "") || "0", 10);
+          const numB = parseInt(b.memberId?.replace(/\D/g, "") || "0", 10);
+          return numA - numB;
+        }
+        if (sortBy === "NAME_ASC") {
+          return (a.fullName || "").localeCompare(b.fullName || "");
+        }
+        if (sortBy === "NAME_DESC") {
+          return (b.fullName || "").localeCompare(a.fullName || "");
+        }
+        if (sortBy === "EXPIRY_ASC") {
+          const endA = a.subscriptions?.[0]?.endDate ? new Date(a.subscriptions[0].endDate).getTime() : 9999999999999;
+          const endB = b.subscriptions?.[0]?.endDate ? new Date(b.subscriptions[0].endDate).getTime() : 9999999999999;
+          return endA - endB;
+        }
+        if (sortBy === "ENROLL_DESC") {
+          const enrollA = a.enrollDate ? new Date(a.enrollDate).getTime() : 0;
+          const enrollB = b.enrollDate ? new Date(b.enrollDate).getTime() : 0;
+          return enrollB - enrollA;
+        }
+        return 0;
+      }),
+    [filteredMembers, sortBy]
+  );
 
   const paginatedMembers = sortedMembers.slice(
     (currentPage - 1) * pageSize,

@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { revalidateTag } from "next/cache";
 import { getSessionUser } from "@/lib/auth";
 import { MembershipStatus, SubscriptionStatus, PaymentMethod } from "@prisma/client";
 import { isValidPhoneNumber, cleanPhoneNumber } from "@/lib/utils";
@@ -535,6 +536,12 @@ export async function executeFullMigration(rawRows: any[], options?: { wipeExist
     }
 
     membersMigrated++;
+  }
+
+  try {
+    revalidateTag("members");
+  } catch {
+    // Ignore outside request context
   }
 
   return {
