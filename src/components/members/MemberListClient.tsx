@@ -27,6 +27,7 @@ import {
 import { formatINR, formatDate, calculateDaysRemaining } from "@/lib/utils";
 import { AddPaymentModal } from "@/components/modals/AddPaymentModal";
 import { SendExpiryWhatsAppModal } from "@/components/modals/SendExpiryWhatsAppModal";
+import { SendPaymentDueWhatsAppModal } from "@/components/modals/SendPaymentDueWhatsAppModal";
 import { exportToExcel } from "@/lib/export-excel";
 import { Pagination } from "@/components/ui/Pagination";
 
@@ -37,6 +38,15 @@ interface MemberListClientProps {
 export function MemberListClient({ members }: MemberListClientProps) {
   const router = useRouter();
   const [expiryTargetMember, setExpiryTargetMember] = useState<any | null>(null);
+  const [dueReminderTarget, setDueReminderTarget] = useState<{
+    memberId: string;
+    memberName: string;
+    phone: string;
+    dueAmount: number;
+    label?: string;
+    subscriptionId?: string;
+    ptId?: string;
+  } | null>(null);
   const [search, setSearch] = useState("");
   const [idSearch, setIdSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -766,21 +776,41 @@ export function MemberListClient({ members }: MemberListClientProps) {
                       </button>
 
                       {totalDue > 0 && (
-                        <button
-                          onClick={() =>
-                            handleOpenPayment(
-                              member.id,
-                              member.fullName,
-                              subDue,
-                              ptDue,
-                              activeSub?.id,
-                              latestPT?.id
-                            )
-                          }
-                          className="py-1.5 px-3 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold shadow-xs active:bg-rose-800"
-                        >
-                          Collect
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDueReminderTarget({
+                                memberId: member.id,
+                                memberName: member.fullName,
+                                phone: member.phone,
+                                dueAmount: totalDue,
+                                subscriptionId: subDue > 0 && ptDue <= 0 ? activeSub?.id : undefined,
+                                ptId: ptDue > 0 && subDue <= 0 ? latestPT?.id : undefined,
+                              })
+                            }
+                            className="py-1.5 px-3 bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 active:bg-rose-100"
+                            title="Send or schedule payment due reminder"
+                          >
+                            <MessageSquare className="w-3.5 h-3.5 text-rose-600" />
+                            <span>Due</span>
+                          </button>
+                          <button
+                            onClick={() =>
+                              handleOpenPayment(
+                                member.id,
+                                member.fullName,
+                                subDue,
+                                ptDue,
+                                activeSub?.id,
+                                latestPT?.id
+                              )
+                            }
+                            className="py-1.5 px-3 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold shadow-xs active:bg-rose-800"
+                          >
+                            Collect
+                          </button>
+                        </>
                       )}
 
                       <Link
@@ -940,21 +970,41 @@ export function MemberListClient({ members }: MemberListClientProps) {
                                 <span>Assign Plan</span>
                               </Link>
                             ) : totalDue > 0 ? (
-                              <button
-                                onClick={() =>
-                                  handleOpenPayment(
-                                    member.id,
-                                    member.fullName,
-                                    subDue,
-                                    ptDue,
-                                    activeSub?.id,
-                                    latestPT?.id
-                                  )
-                                }
-                                className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-semibold transition"
-                              >
-                                Collect
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDueReminderTarget({
+                                      memberId: member.id,
+                                      memberName: member.fullName,
+                                      phone: member.phone,
+                                      dueAmount: totalDue,
+                                      subscriptionId: subDue > 0 && ptDue <= 0 ? activeSub?.id : undefined,
+                                      ptId: ptDue > 0 && subDue <= 0 ? latestPT?.id : undefined,
+                                    })
+                                  }
+                                  className="px-2 py-1 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 rounded-md text-xs font-semibold inline-flex items-center gap-1 transition"
+                                  title="Send or schedule payment due reminder"
+                                >
+                                  <MessageSquare className="w-3.5 h-3.5 text-rose-600" />
+                                  <span>Due</span>
+                                </button>
+                                <button
+                                  onClick={() =>
+                                    handleOpenPayment(
+                                      member.id,
+                                      member.fullName,
+                                      subDue,
+                                      ptDue,
+                                      activeSub?.id,
+                                      latestPT?.id
+                                    )
+                                  }
+                                  className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-semibold transition"
+                                >
+                                  Collect
+                                </button>
+                              </>
                             ) : null}
 
                             <a
@@ -1043,6 +1093,16 @@ export function MemberListClient({ members }: MemberListClientProps) {
           isOpen={Boolean(expiryTargetMember)}
           onClose={() => setExpiryTargetMember(null)}
           member={expiryTargetMember}
+          onSuccess={() => router.refresh()}
+        />
+      )}
+
+      {/* Send Payment Due WhatsApp Modal */}
+      {dueReminderTarget && (
+        <SendPaymentDueWhatsAppModal
+          isOpen={Boolean(dueReminderTarget)}
+          onClose={() => setDueReminderTarget(null)}
+          target={dueReminderTarget}
           onSuccess={() => router.refresh()}
         />
       )}

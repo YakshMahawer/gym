@@ -306,6 +306,8 @@ model ScheduledWhatsAppMessage {
   id             String    @id @default(cuid())
   memberId       String?
   enquiryId      String?
+  subscriptionId String?
+  ptId           String?
   recipientName  String
   recipientPhone String
   templateName   String

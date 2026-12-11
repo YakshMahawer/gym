@@ -25,6 +25,7 @@ import {
 import { formatINR, formatDate, formatDateTime, getFirstName } from "@/lib/utils";
 import { AddPaymentModal } from "@/components/modals/AddPaymentModal";
 import { SendFollowUpWhatsAppModal } from "@/components/modals/SendFollowUpWhatsAppModal";
+import { SendPaymentDueWhatsAppModal } from "@/components/modals/SendPaymentDueWhatsAppModal";
 
 interface DashboardDataProps {
   data: {
@@ -120,6 +121,16 @@ export function DashboardClient({ data }: DashboardDataProps) {
     enquiryId?: string;
     planOrStatus?: string;
     scheduledWhatsApp?: any;
+  } | null>(null);
+
+  const [dueReminderTarget, setDueReminderTarget] = useState<{
+    memberId: string;
+    memberName: string;
+    phone: string;
+    dueAmount: number;
+    label?: string;
+    subscriptionId?: string;
+    ptId?: string;
   } | null>(null);
 
   const handleOpenPayment = (sub: DashboardDataProps["data"]["dueSubscriptions"][number]) => {
@@ -443,21 +454,26 @@ export function DashboardClient({ data }: DashboardDataProps) {
                       </div>
 
                       <div className="flex items-center gap-2 pt-1">
-                        <a
-                          href={`https://wa.me/91${sub.member.phone}?text=Hi%20${encodeURIComponent(
-                            sub.member.fullName
-                          )},%20gentle%20reminder%20regarding%20your%20pending%20${
-                            sub.type === "PT" ? "PT" : "membership"
-                          }%20due%20of%20Rs.${
-                            sub.dueAmount
-                          }.%20Kindly%20clear%20at%20your%20earliest%20convenience.`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex-1 py-1.5 bg-white hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-200 active:bg-slate-100"
-                        >
-                          <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>WhatsApp</span>
-                        </a>
+                        {sub.dueAmount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDueReminderTarget({
+                                memberId: sub.member.id,
+                                memberName: sub.member.fullName,
+                                phone: sub.member.phone,
+                                dueAmount: sub.dueAmount,
+                                label: `${sub.type === "PT" ? "PT" : "Membership"}: ${sub.planName}`,
+                                subscriptionId: sub.type !== "PT" ? sub.id : undefined,
+                                ptId: sub.type === "PT" ? sub.id : undefined,
+                              })
+                            }
+                            className="flex-1 py-1.5 bg-white hover:bg-rose-50 text-rose-700 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 border border-rose-200 active:bg-rose-100"
+                          >
+                            <MessageSquare className="w-3.5 h-3.5 text-rose-600" />
+                            <span>Due Alert</span>
+                          </button>
+                        )}
 
                         <button
                           onClick={() => handleOpenPayment(sub)}
@@ -524,21 +540,27 @@ export function DashboardClient({ data }: DashboardDataProps) {
                           </td>
                           <td className="py-3 px-3 text-right">
                             <div className="flex items-center justify-end gap-1.5">
-                              <a
-                                href={`https://wa.me/91${sub.member.phone}?text=Hi%20${encodeURIComponent(
-                                  sub.member.fullName
-                                )},%20gentle%20reminder%20regarding%20your%20pending%20${
-                                  sub.type === "PT" ? "PT" : "membership"
-                                }%20due%20of%20Rs.${
-                                  sub.dueAmount
-                                }.%20Kindly%20clear%20at%20your%20earliest%20convenience.`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-700 rounded-md text-xs font-medium inline-flex items-center gap-1 border border-slate-200 transition"
-                              >
-                                <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
-                                <span>WhatsApp</span>
-                              </a>
+                              {sub.dueAmount > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDueReminderTarget({
+                                      memberId: sub.member.id,
+                                      memberName: sub.member.fullName,
+                                      phone: sub.member.phone,
+                                      dueAmount: sub.dueAmount,
+                                      label: `${sub.type === "PT" ? "PT" : "Membership"}: ${sub.planName}`,
+                                      subscriptionId: sub.type !== "PT" ? sub.id : undefined,
+                                      ptId: sub.type === "PT" ? sub.id : undefined,
+                                    })
+                                  }
+                                  className="px-2.5 py-1 bg-white hover:bg-rose-50 text-rose-700 rounded-md text-xs font-medium inline-flex items-center gap-1 border border-rose-200 transition"
+                                  title="Send or schedule payment due WhatsApp reminder"
+                                >
+                                  <MessageSquare className="w-3.5 h-3.5 text-rose-600" />
+                                  <span>Due Alert</span>
+                                </button>
+                              )}
 
                               <button
                                 onClick={() => handleOpenPayment(sub)}
@@ -1200,6 +1222,16 @@ export function DashboardClient({ data }: DashboardDataProps) {
           isOpen={Boolean(followUpModalRecipient)}
           onClose={() => setFollowUpModalRecipient(null)}
           recipient={followUpModalRecipient}
+          onSuccess={() => router.refresh()}
+        />
+      )}
+
+      {/* Payment Due WhatsApp Modal */}
+      {dueReminderTarget && (
+        <SendPaymentDueWhatsAppModal
+          isOpen={Boolean(dueReminderTarget)}
+          onClose={() => setDueReminderTarget(null)}
+          target={dueReminderTarget}
           onSuccess={() => router.refresh()}
         />
       )}

@@ -29,6 +29,7 @@ import { AddPaymentModal } from "@/components/modals/AddPaymentModal";
 import { EditPaymentDateModal } from "@/components/modals/EditPaymentDateModal";
 import { ReceiptModal } from "@/components/payments/ReceiptModal";
 import { DeleteReceiptModal } from "@/components/modals/DeleteReceiptModal";
+import { SendPaymentDueWhatsAppModal } from "@/components/modals/SendPaymentDueWhatsAppModal";
 import { exportToExcel } from "@/lib/export-excel";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Pagination } from "@/components/ui/Pagination";
@@ -98,6 +99,15 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
 
   // Receipt Modal
   const [selectedReceipt, setSelectedReceipt] = useState<any | null>(null);
+  const [dueReminderTarget, setDueReminderTarget] = useState<{
+    memberId: string;
+    memberName: string;
+    phone: string;
+    dueAmount: number;
+    label?: string;
+    subscriptionId?: string;
+    ptId?: string;
+  } | null>(null);
 
   const handleSendWhatsAppDirect = async (pm: any) => {
     if (!pm.id) return;
@@ -814,11 +824,31 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
                         <span>Paid: {formatINR(sub.paidAmount)} / {formatINR(sub.totalAmount)}</span>
                       </div>
 
-                      <div className="pt-1 flex items-center justify-end">
+                      <div className="pt-1 flex items-center gap-2">
+                        {sub.dueAmount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDueReminderTarget({
+                                memberId: sub.member.id,
+                                memberName: sub.member.fullName,
+                                phone: sub.member.phone,
+                                dueAmount: sub.dueAmount,
+                                label: `${sub.type === "PT" ? "PT" : "Membership"}: ${sub.planName}`,
+                                subscriptionId: sub.type !== "PT" ? sub.id : undefined,
+                                ptId: sub.type === "PT" ? sub.id : undefined,
+                              })
+                            }
+                            className="flex-1 py-1.5 bg-white hover:bg-rose-50 text-rose-700 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 border border-rose-200 active:bg-rose-100"
+                          >
+                            <MessageSquare className="w-3.5 h-3.5 text-rose-600" />
+                            <span>Due Alert</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleOpenDueCollect(sub)}
-                          className="w-full py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold text-center shadow-xs active:bg-slate-800"
+                          className="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold text-center shadow-xs active:bg-slate-800"
                         >
                           Collect Due
                         </button>
@@ -876,13 +906,36 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
                             {formatINR(sub.dueAmount)}
                           </td>
                           <td className="py-3 px-4 text-right">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenDueCollect(sub)}
-                              className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded text-xs font-semibold transition"
-                            >
-                              Collect
-                            </button>
+                            <div className="flex items-center justify-end gap-1.5">
+                              {sub.dueAmount > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDueReminderTarget({
+                                      memberId: sub.member.id,
+                                      memberName: sub.member.fullName,
+                                      phone: sub.member.phone,
+                                      dueAmount: sub.dueAmount,
+                                      label: `${sub.type === "PT" ? "PT" : "Membership"}: ${sub.planName}`,
+                                      subscriptionId: sub.type !== "PT" ? sub.id : undefined,
+                                      ptId: sub.type === "PT" ? sub.id : undefined,
+                                    })
+                                  }
+                                  className="px-2.5 py-1 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 rounded text-xs font-medium inline-flex items-center gap-1 transition"
+                                  title="Send or schedule payment due WhatsApp reminder"
+                                >
+                                  <MessageSquare className="w-3.5 h-3.5 text-rose-600" />
+                                  <span>Due Alert</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleOpenDueCollect(sub)}
+                                className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded text-xs font-semibold transition"
+                              >
+                                Collect
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -952,6 +1005,16 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
             setDeletingPayment(null);
             router.refresh();
           }}
+        />
+      )}
+
+      {/* Modal: Payment Due WhatsApp */}
+      {dueReminderTarget && (
+        <SendPaymentDueWhatsAppModal
+          isOpen={Boolean(dueReminderTarget)}
+          onClose={() => setDueReminderTarget(null)}
+          target={dueReminderTarget}
+          onSuccess={() => router.refresh()}
         />
       )}
     </div>

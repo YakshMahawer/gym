@@ -36,6 +36,7 @@ import { DeleteReceiptModal } from "@/components/modals/DeleteReceiptModal";
 import { EditPaymentDateModal } from "@/components/modals/EditPaymentDateModal";
 import { SendExpiryWhatsAppModal } from "@/components/modals/SendExpiryWhatsAppModal";
 import { SendExtensionWhatsAppModal } from "@/components/modals/SendExtensionWhatsAppModal";
+import { SendPaymentDueWhatsAppModal } from "@/components/modals/SendPaymentDueWhatsAppModal";
 import { renewSubscription, deleteMember } from "@/lib/actions/members";
 import { updatePTSessions } from "@/lib/actions/pt";
 import { sendReceiptWhatsAppAction } from "@/lib/actions/whatsapp-automation";
@@ -58,6 +59,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
   const [ptModalOpen, setPtModalOpen] = useState(false);
   const [expiryModalOpen, setExpiryModalOpen] = useState(false);
   const [extensionModalOpen, setExtensionModalOpen] = useState(false);
+  const [dueReminderModalOpen, setDueReminderModalOpen] = useState(false);
   const [sendingWaPaymentId, setSendingWaPaymentId] = useState<string | null>(null);
   const [selectedReceiptForPrint, setSelectedReceiptForPrint] = useState<any | null>(null);
   const [editingPayment, setEditingPayment] = useState<any | null>(null);
@@ -288,6 +290,19 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
             <Dumbbell className="w-3.5 h-3.5 text-indigo-200" />
             <span>{isPTOngoing ? "Extend PT" : latestPT ? "Renew PT" : "+ PT Add-on"}</span>
           </button>
+
+          {/* Payment Due Reminder: Shown only if member has any pending due */}
+          {totalDuesAll > 0 && hasPhone && (
+            <button
+              type="button"
+              onClick={() => setDueReminderModalOpen(true)}
+              className="flex-1 sm:flex-none px-3 py-1.5 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-95"
+              title="Send or schedule payment due reminder"
+            >
+              <MessageSquare className="w-3.5 h-3.5 text-rose-600" />
+              <span>Due Alert</span>
+            </button>
+          )}
 
           {/* Primary Action Button based on member status and dues */}
           {member.membershipStatus === "INACTIVE" || !activeSub ? (
@@ -1198,6 +1213,23 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
             phone: member.phone,
             planName: activeSub?.planName,
             endDate: activeSub?.endDate,
+          }}
+          onSuccess={() => router.refresh()}
+        />
+      )}
+
+      {/* Send Payment Due WhatsApp Modal */}
+      {dueReminderModalOpen && totalDuesAll > 0 && (
+        <SendPaymentDueWhatsAppModal
+          isOpen={dueReminderModalOpen}
+          onClose={() => setDueReminderModalOpen(false)}
+          target={{
+            memberId: member.id,
+            memberName: member.fullName,
+            phone: member.phone,
+            dueAmount: totalDuesAll,
+            subscriptionId: dueAmount > 0 && ptDueAmount <= 0 ? subWithDue?.id : undefined,
+            ptId: ptDueAmount > 0 && dueAmount <= 0 ? ptWithDue?.id : undefined,
           }}
           onSuccess={() => router.refresh()}
         />

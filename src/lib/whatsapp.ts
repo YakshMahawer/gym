@@ -10,6 +10,7 @@ export interface SendWhatsAppTemplateOptions {
     | "anniversary_wish"
     | "customer_followup_update"
     | "membership_extension_reminder"
+    | "payment_dues"
     | string;
   variables?: (string | number)[]; // [var1, var2, ...]
   mediaUrl?: string | null;
@@ -26,7 +27,9 @@ export interface SendWhatsAppTemplateOptions {
     | "MANUAL_FOLLOWUP"
     | "SCHEDULED_FOLLOWUP"
     | "MANUAL_EXTENSION_REMINDER"
-    | "SCHEDULED_EXTENSION_REMINDER";
+    | "SCHEDULED_EXTENSION_REMINDER"
+    | "MANUAL_PAYMENT_DUE"
+    | "SCHEDULED_PAYMENT_DUE";
   sentBy?: string; // username e.g. "admin", "superuser", or "SYSTEM_AUTOMATION"
   memberId?: string | null;
   paymentId?: string | null;
@@ -113,6 +116,15 @@ export const FAST2SMS_TEMPLATES = {
     exampleVars: ["First Name", "Offer Validity Date"],
     description: "Special extension offer reminder for active members",
   },
+  payment_dues: {
+    messageId: null as number | null,
+    templateId: "",
+    name: "payment_dues",
+    varCount: 1,
+    hasHeaderMedia: false,
+    exampleVars: ["First Name"],
+    description: "Payment due reminder sent directly or scheduled only while due remains > 0",
+  },
 } as const;
 
 /**
@@ -188,6 +200,8 @@ export async function getWhatsAppConfig() {
     dbTplMembershipExtension,
     dbTplNameCustomerFollowup,
     dbTplNameMembershipExtension,
+    dbTplPaymentDues,
+    dbTplNamePaymentDues,
   ] = await Promise.all([
     prisma.systemSetting.findUnique({ where: { key: "fast2sms_tpl_birthday_wish" } }),
     prisma.systemSetting.findUnique({ where: { key: "fast2sms_tpl_anniversary_wish" } }),
@@ -200,6 +214,8 @@ export async function getWhatsAppConfig() {
     prisma.systemSetting.findUnique({ where: { key: "fast2sms_tpl_membership_extension_reminder" } }),
     prisma.systemSetting.findUnique({ where: { key: "fast2sms_tpl_name_customer_followup_update" } }),
     prisma.systemSetting.findUnique({ where: { key: "fast2sms_tpl_name_membership_extension_reminder" } }),
+    prisma.systemSetting.findUnique({ where: { key: "fast2sms_tpl_payment_dues" } }),
+    prisma.systemSetting.findUnique({ where: { key: "fast2sms_tpl_name_payment_dues" } }),
   ]);
 
   const apiKey = dbApiKey?.value || process.env.FAST2SMS_API_KEY || "";
@@ -231,6 +247,8 @@ export async function getWhatsAppConfig() {
       membershipExtensionReminder: dbTplMembershipExtension?.value || "",
       nameCustomerFollowupUpdate: dbTplNameCustomerFollowup?.value || "customer_followup_update",
       nameMembershipExtensionReminder: dbTplNameMembershipExtension?.value || "membership_extension_reminder",
+      paymentDues: dbTplPaymentDues?.value || "",
+      namePaymentDues: dbTplNamePaymentDues?.value || "payment_dues",
     },
   };
 }
@@ -504,7 +522,7 @@ export async function sendWhatsAppTemplate(
 /**
  * Helper to record WhatsApp log in DB
  */
-async function recordLog(data: {
+export async function recordLog(data: {
   memberId?: string | null;
   phone: string;
   templateName: string;

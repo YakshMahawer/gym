@@ -57,6 +57,7 @@ export function WhatsAppSettingsTab() {
   const [tplWelcomeReceipt, setTplWelcomeReceipt] = useState("36850");
   const [tplCustomerFollowup, setTplCustomerFollowup] = useState("");
   const [tplMembershipExtension, setTplMembershipExtension] = useState("");
+  const [tplPaymentDues, setTplPaymentDues] = useState("");
 
   const [scheduledMessages, setScheduledMessages] = useState<any[]>([]);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
@@ -89,6 +90,7 @@ export function WhatsAppSettingsTab() {
         setTplWelcomeReceipt(t.welcomeAndReceipt || "36850");
         setTplCustomerFollowup(t.customerFollowupUpdate || "");
         setTplMembershipExtension(t.membershipExtensionReminder || "");
+        setTplPaymentDues(t.paymentDues || "");
       }
       setRecentLogs(res.recentLogs || []);
 
@@ -192,6 +194,7 @@ export function WhatsAppSettingsTab() {
         tplWelcomeReceipt: tplWelcomeReceipt,
         tplCustomerFollowup: tplCustomerFollowup,
         tplMembershipExtension: tplMembershipExtension,
+        tplPaymentDues: tplPaymentDues,
       });
 
       if (res.success) {
@@ -222,11 +225,10 @@ export function WhatsAppSettingsTab() {
       {/* Status banner */}
       {statusMessage && (
         <div
-          className={`p-4 rounded-xl text-xs font-medium flex items-center justify-between gap-3 border ${
-            statusMessage.type === "success"
+          className={`p-4 rounded-xl text-xs font-medium flex items-center justify-between gap-3 border ${statusMessage.type === "success"
               ? "bg-emerald-50 text-emerald-800 border-emerald-200"
               : "bg-rose-50 text-rose-800 border-rose-200"
-          }`}
+            }`}
         >
           <div className="flex items-center gap-2">
             {statusMessage.type === "success" ? (
@@ -251,11 +253,10 @@ export function WhatsAppSettingsTab() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <div
-                className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                  isAutomationEnabled
+                className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${isAutomationEnabled
                     ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
                     : "bg-slate-100 text-slate-500 border border-slate-200"
-                }`}
+                  }`}
               >
                 <Power className="w-5 h-5" />
               </div>
@@ -265,11 +266,10 @@ export function WhatsAppSettingsTab() {
                     WhatsApp Automation
                   </h2>
                   <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                      isAutomationEnabled
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${isAutomationEnabled
                         ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                         : "bg-slate-100 text-slate-600 border-slate-200"
-                    }`}
+                      }`}
                   >
                     {isAutomationEnabled ? "Active (ON)" : "OFF"}
                   </span>
@@ -313,11 +313,10 @@ export function WhatsAppSettingsTab() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
               <div className="flex items-start gap-3">
                 <div
-                  className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                    isAutomationEnabled
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${isAutomationEnabled
                       ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
                       : "bg-slate-100 text-slate-500 border border-slate-200"
-                  }`}
+                    }`}
                 >
                   <Power className="w-5 h-5" />
                 </div>
@@ -327,11 +326,10 @@ export function WhatsAppSettingsTab() {
                       Master WhatsApp Automation Switch
                     </h2>
                     <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                        isAutomationEnabled
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${isAutomationEnabled
                           ? "bg-emerald-50 text-emerald-700 border-emerald-200 animate-pulse"
                           : "bg-slate-100 text-slate-600 border-slate-200"
-                      }`}
+                        }`}
                     >
                       {isAutomationEnabled ? "ACTIVE (ON)" : "DISABLED (OFF)"}
                     </span>
@@ -369,16 +367,14 @@ export function WhatsAppSettingsTab() {
 
             {/* Safety Reassurance Notice */}
             <div
-              className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${
-                isAutomationEnabled
+              className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${isAutomationEnabled
                   ? "bg-amber-50/70 border-amber-200 text-amber-900"
                   : "bg-slate-50 border-slate-200 text-slate-600"
-              }`}
+                }`}
             >
               <ShieldCheck
-                className={`w-4 h-4 shrink-0 mt-0.5 ${
-                  isAutomationEnabled ? "text-amber-600" : "text-emerald-600"
-                }`}
+                className={`w-4 h-4 shrink-0 mt-0.5 ${isAutomationEnabled ? "text-amber-600" : "text-emerald-600"
+                  }`}
               />
               <div className="space-y-0.5 leading-relaxed">
                 <p className="font-semibold text-slate-800">
@@ -575,6 +571,26 @@ export function WhatsAppSettingsTab() {
                 <div>&#123;&#123;2&#125;&#125;: Offer Valid Until Date</div>
               </div>
               <p className="text-[10px] text-emerald-700 font-medium">✓ Strictly gated to Active Members</p>
+            </div>
+
+            {/* Template 8: Payment Dues */}
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                  Dues Only · Verified
+                </span>
+                <span className="text-[10px] font-mono text-slate-400">
+                  {tplPaymentDues ? `ID: ${tplPaymentDues}` : "ID: Fast2SMS/Meta"}
+                </span>
+              </div>
+              <h3 className="text-xs font-bold text-slate-900">payment_dues</h3>
+              <p className="text-[11px] text-slate-500 leading-snug">
+                Send now or schedule for members with pending dues. Fails if paid before trigger.
+              </p>
+              <div className="p-2 bg-slate-50 rounded-lg text-[10px] text-slate-600 font-mono space-y-0.5">
+                <div>&#123;&#123;1&#125;&#125;: Member First Name</div>
+              </div>
+              <p className="text-[10px] text-rose-700 font-medium">✓ Re-checks live due &gt; 0 right before sending</p>
             </div>
           </div>
 
@@ -782,6 +798,20 @@ export function WhatsAppSettingsTab() {
                       className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-mono text-slate-800"
                     />
                   </div>
+
+                  {/* Payment Dues Message */}
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-slate-700">
+                      Payment Dues Message ID
+                    </label>
+                    <input
+                      type="text"
+                      value={tplPaymentDues}
+                      onChange={(e) => setTplPaymentDues(e.target.value)}
+                      placeholder="e.g. 38202 (optional if Meta name is payment_dues)"
+                      className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-mono text-slate-800"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -866,18 +896,22 @@ export function WhatsAppSettingsTab() {
                     </td>
                     <td className="py-2.5">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          msg.status === "PENDING"
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${msg.status === "PENDING"
                             ? "bg-amber-50 text-amber-700 border border-amber-200"
                             : msg.status === "SENT"
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            : msg.status === "CANCELLED"
-                            ? "bg-slate-100 text-slate-600 border border-slate-200"
-                            : "bg-rose-50 text-rose-700 border border-rose-200"
-                        }`}
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                              : msg.status === "CANCELLED"
+                                ? "bg-slate-100 text-slate-600 border border-slate-200"
+                                : "bg-rose-50 text-rose-700 border border-rose-200"
+                          }`}
                       >
                         {msg.status}
                       </span>
+                      {msg.status === "FAILED" && msg.error && (
+                        <p className="text-[10px] text-rose-600 mt-0.5 max-w-[220px] leading-tight">
+                          {msg.error}
+                        </p>
+                      )}
                     </td>
                     <td className="py-2.5 text-[11px] text-slate-500">
                       {msg.sentBy || "System"}
@@ -961,13 +995,12 @@ export function WhatsAppSettingsTab() {
                     </td>
                     <td className="py-2.5">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          log.status === "SUCCESS"
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${log.status === "SUCCESS"
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                             : log.status === "SKIPPED"
-                            ? "bg-amber-50 text-amber-700 border border-amber-200"
-                            : "bg-rose-50 text-rose-700 border border-rose-200"
-                        }`}
+                              ? "bg-amber-50 text-amber-700 border border-amber-200"
+                              : "bg-rose-50 text-rose-700 border border-rose-200"
+                          }`}
                       >
                         {log.status}
                       </span>

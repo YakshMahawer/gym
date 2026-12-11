@@ -9,6 +9,7 @@ import {
   getWhatsAppConfig,
   sendWhatsAppTemplate,
   sanitizeWhatsAppPhone,
+  recordLog,
 } from "@/lib/whatsapp";
 import { formatDate, formatINR, formatInvoiceNo, getFirstName } from "@/lib/utils";
 
@@ -112,6 +113,8 @@ export async function saveWhatsAppApiSettingsAction(data: {
   tplMembershipExtension?: string;
   tplNameCustomerFollowup?: string;
   tplNameMembershipExtension?: string;
+  tplPaymentDues?: string;
+  tplNamePaymentDues?: string;
 }) {
   const session = await getSessionUser();
   if (!session || (session.role !== "ADMIN" && session.role !== "SUPERUSER")) {
@@ -236,6 +239,22 @@ export async function saveWhatsAppApiSettingsAction(data: {
       where: { key: "fast2sms_tpl_name_membership_extension_reminder" },
       update: { value: data.tplNameMembershipExtension.trim() },
       create: { key: "fast2sms_tpl_name_membership_extension_reminder", value: data.tplNameMembershipExtension.trim() },
+    });
+  }
+
+  if (data.tplPaymentDues !== undefined) {
+    await prisma.systemSetting.upsert({
+      where: { key: "fast2sms_tpl_payment_dues" },
+      update: { value: data.tplPaymentDues.trim() },
+      create: { key: "fast2sms_tpl_payment_dues", value: data.tplPaymentDues.trim() },
+    });
+  }
+
+  if (data.tplNamePaymentDues !== undefined) {
+    await prisma.systemSetting.upsert({
+      where: { key: "fast2sms_tpl_name_payment_dues" },
+      update: { value: data.tplNamePaymentDues.trim() },
+      create: { key: "fast2sms_tpl_name_payment_dues", value: data.tplNamePaymentDues.trim() },
     });
   }
 
@@ -1034,6 +1053,210 @@ export async function sendMembershipExtensionWhatsAppAction(data: {
 }
 
 /**
+ * Live verification helper: ensures the member currently still has an unpaid due right before dispatching.
+ */
+async function verifyLiveMemberPaymentDue(
+  memberId: string,
+  subscriptionId?: string | null,
+  ptId?: string | null
+) {
+  const member = await prisma.member.findUnique({
+    where: { id: memberId },
+    include: {
+      subscriptions: {
+        where: { dueAmount: { gt: 0 } },
+        select: { id: true, dueAmount: true },
+      },
+      ptSubscriptions: {
+        where: { dueAmount: { gt: 0 } },
+        select: { id: true, dueAmount: true },
+      },
+    },
+  });
+
+  if (!member) {
+    return { ok: false as const, reason: "Member record not found." };
+  }
+
+  const phone = sanitizeWhatsAppPhone(member.phone);
+  if (!phone || phone.length < 10) {
+    return { ok: false as const, reason: "Member does not have a valid mobile number." };
+  }
+
+  const subDue = member.subscriptions.reduce((acc, s) => acc + (s.dueAmount || 0), 0);
+  const ptDue = member.ptSubscriptions.reduce((acc, p) => acc + (p.dueAmount || 0), 0);
+  const totalDue = subDue + ptDue;
+
+  if (totalDue <= 0) {
+    return {
+      ok: false as const,
+      reason: "Verification failed: Payment due is already cleared (₹0 pending).",
+    };
+  }
+
+  if (subscriptionId && !member.subscriptions.some((s) => s.id === subscriptionId)) {
+    return {
+      ok: false as const,
+      reason: "Verification failed: This membership payment due was already cleared.",
+    };
+  }
+
+  if (ptId && !member.ptSubscriptions.some((p) => p.id === ptId)) {
+    return {
+      ok: false as const,
+      reason: "Verification failed: This PT payment due was already cleared.",
+    };
+  }
+
+  const firstName = getFirstName(member) || member.fullName.trim().split(" ")[0] || "Member";
+  return { ok: true as const, member, phone, totalDue, firstName };
+}
+
+/**
+ * 8B. MANUAL / SCHEDULED TRIGGER: Payment Dues Reminder
+ * Template: payment_dues
+ * Variable {{1}}: Member First Name only
+ * Verifies live due > 0 immediately before both direct send and scheduled dispatch.
+ */
+export async function sendPaymentDueWhatsAppAction(data: {
+  memberId: string;
+  subscriptionId?: string | null;
+  ptId?: string | null;
+  scheduledFor?: string | Date | null;
+}) {
+  const session = await getSessionUser();
+  if (!session) {
+    return { success: false, error: "Unauthorized. Please log in." };
+  }
+
+  if (session.username === "developer") {
+    const { sandboxStore } = await import("@/lib/sandbox-store");
+    const sbMember = sandboxStore.getMemberById(data.memberId);
+    const sbDue =
+      (sbMember?.subscriptions || []).reduce((acc: number, s: any) => acc + (s.dueAmount || 0), 0) +
+      (sbMember?.ptSubscriptions || []).reduce((acc: number, p: any) => acc + (p.dueAmount || 0), 0);
+    if (!sbMember || sbDue <= 0) {
+      return { success: false, error: "Verification failed: Payment due is already cleared (₹0 pending)." };
+    }
+    return {
+      success: true,
+      scheduled: Boolean(data.scheduledFor),
+      message: data.scheduledFor
+        ? "Developer Sandbox Mode: Simulated payment due WhatsApp scheduled."
+        : "Developer Sandbox Mode: Simulated payment due WhatsApp sent.",
+    };
+  }
+
+  const verified = await verifyLiveMemberPaymentDue(
+    data.memberId,
+    data.subscriptionId,
+    data.ptId
+  );
+  if (!verified.ok) {
+    return { success: false, error: verified.reason };
+  }
+
+  const variables = [verified.firstName];
+
+  if (data.scheduledFor) {
+    const scheduleDate = new Date(data.scheduledFor);
+    if (isNaN(scheduleDate.getTime()) || scheduleDate <= new Date()) {
+      return { success: false, error: "Please select a valid future date and time to schedule." };
+    }
+
+    await prisma.scheduledWhatsAppMessage.updateMany({
+      where: {
+        memberId: verified.member.id,
+        templateName: "payment_dues",
+        status: "PENDING",
+        ...(data.subscriptionId ? { subscriptionId: data.subscriptionId } : {}),
+        ...(data.ptId ? { ptId: data.ptId } : {}),
+      },
+      data: { status: "CANCELLED" },
+    });
+
+    const scheduled = await prisma.scheduledWhatsAppMessage.create({
+      data: {
+        recipientName: verified.member.fullName,
+        recipientPhone: verified.phone,
+        memberId: verified.member.id,
+        subscriptionId: data.subscriptionId || null,
+        ptId: data.ptId || null,
+        templateName: "payment_dues",
+        variables: JSON.stringify(variables),
+        scheduledFor: scheduleDate,
+        status: "PENDING",
+        sentBy: `${session.username} (${session.role})`,
+      },
+    });
+
+    await recordAuditLog({
+      userId: session.id,
+      username: session.username,
+      role: session.role,
+      action: "WHATSAPP_PAYMENT_DUE_SCHEDULED",
+      category: "PAYMENT",
+      title: `📅 Payment Due WhatsApp Scheduled: ${verified.member.fullName}`,
+      details: `${session.username} scheduled payment_dues for ${verified.member.fullName} (${verified.phone}) on ${formatDate(scheduleDate)} (Due: ₹${verified.totalDue.toLocaleString()}).`,
+    });
+
+    return {
+      success: true,
+      scheduled: true,
+      scheduledId: scheduled.id,
+      scheduledFor: scheduled.scheduledFor.toISOString(),
+      message: `Payment due reminder scheduled for ${formatDate(scheduleDate)}!`,
+    };
+  }
+
+  // Send directly now (already live-verified above)
+  const result = await sendWhatsAppTemplate({
+    to: verified.phone,
+    templateName: "payment_dues",
+    variables,
+    triggerType: "MANUAL_PAYMENT_DUE",
+    sentBy: `${session.username} (${session.role})`,
+    memberId: verified.member.id,
+  });
+
+  if (result.success) {
+    await prisma.scheduledWhatsAppMessage.updateMany({
+      where: {
+        memberId: verified.member.id,
+        templateName: "payment_dues",
+        status: "PENDING",
+        ...(data.subscriptionId ? { subscriptionId: data.subscriptionId } : {}),
+        ...(data.ptId ? { ptId: data.ptId } : {}),
+      },
+      data: {
+        status: "SENT",
+        sentAt: new Date(),
+      },
+    });
+
+    await recordAuditLog({
+      userId: session.id,
+      username: session.username,
+      role: session.role,
+      action: "WHATSAPP_PAYMENT_DUE_SENT",
+      category: "PAYMENT",
+      title: `💬 Payment Due WhatsApp Sent: ${verified.member.fullName}`,
+      details: `${session.username} sent payment_dues template to ${verified.member.fullName} (${verified.phone}) for due ₹${verified.totalDue.toLocaleString()}.`,
+    });
+
+    return {
+      success: true,
+      message: `Payment due reminder sent to ${verified.member.fullName}!`,
+    };
+  } else {
+    return {
+      success: false,
+      error: result.error || "Failed to send payment due reminder via Fast2SMS.",
+    };
+  }
+}
+
+/**
  * 9. Process and dispatch all pending scheduled WhatsApp messages that are due
  */
 export async function processDueScheduledWhatsAppMessages() {
@@ -1057,11 +1280,64 @@ export async function processDueScheduledWhatsAppMessages() {
 
   for (const item of dueMessages) {
     try {
-      const vars = item.variables ? JSON.parse(item.variables) : [];
+      let vars = item.variables ? JSON.parse(item.variables) : [];
       const triggerType =
         item.templateName === "customer_followup_update"
           ? "SCHEDULED_FOLLOWUP"
+          : item.templateName === "payment_dues"
+          ? "SCHEDULED_PAYMENT_DUE"
           : "SCHEDULED_EXTENSION_REMINDER";
+
+      // Final live check right before sending payment due triggers: fail if already paid
+      if (item.templateName === "payment_dues") {
+        if (!item.memberId) {
+          const reason = "Verification failed: Missing member reference for scheduled payment due.";
+          await prisma.scheduledWhatsAppMessage.update({
+            where: { id: item.id },
+            data: { status: "FAILED", error: reason },
+          });
+          await recordLog({
+            memberId: null,
+            phone: item.recipientPhone,
+            templateName: item.templateName,
+            variables: item.variables,
+            status: "FAILED",
+            response: reason,
+            triggerType: "SCHEDULED_PAYMENT_DUE",
+            sentBy: `SCHEDULED (${item.sentBy || "SYSTEM"})`,
+          });
+          failedCount++;
+          continue;
+        }
+
+        const liveDueCheck = await verifyLiveMemberPaymentDue(
+          item.memberId,
+          item.subscriptionId,
+          item.ptId
+        );
+        if (!liveDueCheck.ok) {
+          await prisma.scheduledWhatsAppMessage.update({
+            where: { id: item.id },
+            data: {
+              status: "FAILED",
+              error: liveDueCheck.reason,
+            },
+          });
+          await recordLog({
+            memberId: item.memberId,
+            phone: item.recipientPhone,
+            templateName: item.templateName,
+            variables: item.variables,
+            status: "FAILED",
+            response: liveDueCheck.reason,
+            triggerType: "SCHEDULED_PAYMENT_DUE",
+            sentBy: `SCHEDULED (${item.sentBy || "SYSTEM"})`,
+          });
+          failedCount++;
+          continue;
+        }
+        vars = [liveDueCheck.firstName];
+      }
 
       const res = await sendWhatsAppTemplate({
         to: item.recipientPhone,
