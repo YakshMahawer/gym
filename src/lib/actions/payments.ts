@@ -7,7 +7,8 @@ import { getSessionUser } from "@/lib/auth";
 import { getFiscalYear } from "@/lib/utils";
 
 export interface AddPaymentInput {
-  memberId: string;
+  memberId?: string;
+  guestName?: string;
   subscriptionId?: string;
   ptId?: string;
   amount: number;
@@ -82,6 +83,7 @@ export async function getPayments(filters?: {
     if (filters?.search) {
       whereClause.OR = [
         { receiptNo: { contains: filters.search, mode: "insensitive" } },
+        { guestName: { contains: filters.search, mode: "insensitive" } },
         { member: { fullName: { contains: filters.search, mode: "insensitive" } } },
         { member: { phone: { contains: filters.search, mode: "insensitive" } } },
         { member: { memberId: { contains: filters.search, mode: "insensitive" } } },
@@ -191,18 +193,27 @@ export async function addPayment(input: AddPaymentInput) {
     let targetSubId = input.subscriptionId;
     let targetPtId = input.ptId;
     const normalizedType = input.paymentType || (targetPtId ? "PERSONAL_TRAINING" : "MEMBERSHIP_FEE");
+    const cleanMemberId = input.memberId?.trim() || undefined;
+    const cleanGuestName = !cleanMemberId ? input.guestName?.trim() || undefined : undefined;
+
+    if (normalizedType !== "OTHER" && !cleanMemberId) {
+      return { success: false, error: "Please select an existing member." };
+    }
+    if (normalizedType === "OTHER" && !cleanMemberId && !cleanGuestName) {
+      return { success: false, error: "Please select a member or enter a name." };
+    }
 
     if (normalizedType === "OTHER") {
-      // Standalone Other payment (e.g. Diet plan, locker, add-on) - do not link to subscription dues
+      // Standalone Other payment (e.g. Diet plan, locker, extra tests) - do not link to subscription dues
       targetSubId = undefined;
       targetPtId = undefined;
     } else if (normalizedType === "PERSONAL_TRAINING") {
       // Strictly link & deduct only from PT subscription
       targetSubId = undefined;
-      if (!targetPtId) {
+      if (!targetPtId && cleanMemberId) {
         const ptWithDue = await prisma.memberPT.findFirst({
           where: {
-            memberId: input.memberId,
+            memberId: cleanMemberId,
             dueAmount: { gt: 0 },
           },
           orderBy: { createdAt: "desc" },
@@ -211,7 +222,7 @@ export async function addPayment(input: AddPaymentInput) {
           targetPtId = ptWithDue.id;
         } else {
           const latestPt = await prisma.memberPT.findFirst({
-            where: { memberId: input.memberId },
+            where: { memberId: cleanMemberId },
             orderBy: { createdAt: "desc" },
           });
           if (latestPt) {
@@ -222,10 +233,10 @@ export async function addPayment(input: AddPaymentInput) {
     } else {
       // Strictly link & deduct only from Membership subscription
       targetPtId = undefined;
-      if (!targetSubId) {
+      if (!targetSubId && cleanMemberId) {
         const subWithDue = await prisma.memberSubscription.findFirst({
           where: {
-            memberId: input.memberId,
+            memberId: cleanMemberId,
             dueAmount: { gt: 0 },
           },
           orderBy: { createdAt: "desc" },
@@ -234,7 +245,7 @@ export async function addPayment(input: AddPaymentInput) {
           targetSubId = subWithDue.id;
         } else {
           const latestSub = await prisma.memberSubscription.findFirst({
-            where: { memberId: input.memberId },
+            where: { memberId: cleanMemberId },
             orderBy: { createdAt: "desc" },
           });
           if (latestSub) {
@@ -248,7 +259,8 @@ export async function addPayment(input: AddPaymentInput) {
     const payment = await prisma.payment.create({
       data: {
         receiptNo,
-        memberId: input.memberId,
+        memberId: cleanMemberId || null,
+        guestName: cleanGuestName || null,
         subscriptionId: targetSubId || null,
         ptId: targetPtId || null,
         amount,
@@ -307,10 +319,13 @@ export async function addPayment(input: AddPaymentInput) {
     // Audit Log & Owner Alert
     const sessionUser = await getSessionUser();
     if (sessionUser && sessionUser.role !== "SUPERUSER") {
-      const member = await prisma.member.findUnique({
-        where: { id: input.memberId },
-        select: { fullName: true, memberId: true },
-      });
+      const member = cleanMemberId
+        ? await prisma.member.findUnique({
+            where: { id: cleanMemberId },
+            select: { fullName: true, memberId: true },
+          })
+        : null;
+      const recipientLabel = member?.fullName || cleanGuestName || "Guest";
       const { recordAuditLog } = await import("@/lib/audit");
       await recordAuditLog({
         username: sessionUser.username,
@@ -319,14 +334,16 @@ export async function addPayment(input: AddPaymentInput) {
         action: "PAYMENT_COLLECTED",
         category: "PAYMENT",
         title: `Payment Collected (₹${amount.toLocaleString()})`,
-        details: `${sessionUser.name} collected ₹${amount.toLocaleString()} for ${member?.fullName || "Member"} (Receipt #${receiptNo}, ${input.paymentMethod})`,
-        metadata: { paymentId: payment.id, receiptNo, amount, memberId: input.memberId },
+        details: `${sessionUser.name} collected ₹${amount.toLocaleString()} for ${recipientLabel} (Receipt #${receiptNo}, ${input.paymentMethod})`,
+        metadata: { paymentId: payment.id, receiptNo, amount, memberId: cleanMemberId || null, guestName: cleanGuestName || null },
       });
     }
 
     try {
       revalidatePath("/portal/payments");
-      revalidatePath(`/portal/members/${input.memberId}`);
+      if (cleanMemberId) {
+        revalidatePath(`/portal/members/${cleanMemberId}`);
+      }
       revalidateTag("members");
       revalidatePath("/portal/members");
       revalidatePath("/portal/reports");
@@ -417,7 +434,9 @@ export async function deletePayment(paymentId: string) {
 
     try {
       revalidatePath("/portal/payments");
-      revalidatePath(`/portal/members/${memberId}`);
+      if (memberId) {
+        revalidatePath(`/portal/members/${memberId}`);
+      }
       revalidateTag("members");
       revalidatePath("/portal/members");
       revalidatePath("/portal/reports");
@@ -534,14 +553,16 @@ export async function updatePaymentDate(input: {
         action: "RECEIPT_DATE_ALTERED",
         category: "RECEIPT_CHANGED",
         title: `Receipt Changed: Date Altered (#${updatedPayment?.receiptNo || targetPayment.receiptNo})`,
-        details: `${session.name} changed payment date for ${targetPayment.member?.fullName || "Member"} (Receipt #${updatedPayment?.receiptNo || targetPayment.receiptNo}) to ${dateFormatted}`,
+        details: `${session.name} changed payment date for ${targetPayment.member?.fullName || targetPayment.guestName || "Guest"} (Receipt #${updatedPayment?.receiptNo || targetPayment.receiptNo}) to ${dateFormatted}`,
         metadata: { paymentId: targetPayment.id, newDate: newDate.toISOString(), receiptNo: updatedPayment?.receiptNo },
       });
     }
 
     try {
       revalidatePath("/portal/payments");
-      revalidatePath(`/portal/members/${targetPayment.memberId}`);
+      if (targetPayment.memberId) {
+        revalidatePath(`/portal/members/${targetPayment.memberId}`);
+      }
       revalidateTag("members");
       revalidatePath("/portal/members");
       revalidatePath("/portal/reports");

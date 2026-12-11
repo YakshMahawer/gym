@@ -1186,7 +1186,7 @@ class SandboxStore {
               subscriptions: sub ? [sub] : [],
               ptSubscriptions: pt ? [pt] : [],
             }
-          : { id: p.memberId, memberId: "-", fullName: "Unknown Member", phone: "-" },
+          : { id: p.memberId || "", memberId: p.guestName ? "Guest" : "-", fullName: p.guestName || "Walk-in / Guest", phone: "-" },
         subscription: sub,
         ptSubscription: pt,
       };
@@ -1260,7 +1260,8 @@ class SandboxStore {
     const newPayment = {
       id: `dev-pay-${Date.now()}`,
       receiptNo,
-      memberId: input.memberId,
+      memberId: input.memberId || null,
+      guestName: !input.memberId ? input.guestName?.trim() || null : null,
       subscriptionId: targetSubId || null,
       ptId: targetPtId || null,
       amount,

@@ -48,9 +48,14 @@ interface PaymentsClientProps {
     subscriptionId?: string;
     ptId?: string;
   }>;
+  otherPlans?: Array<{
+    id: string;
+    name: string;
+    price: number;
+  }>;
 }
 
-export function PaymentsClient({ payments, dueSubscriptions, allMembers }: PaymentsClientProps) {
+export function PaymentsClient({ payments, dueSubscriptions, allMembers, otherPlans = [] }: PaymentsClientProps) {
   const router = useRouter();
   const { canEdit, canDelete, isSuperUser, isAdmin } = useAuth();
   const canSendWhatsApp = isSuperUser || isAdmin;
@@ -143,9 +148,9 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
     const matchesSearch =
       !q ||
       p.receiptNo.toLowerCase().includes(q) ||
-      p.member.fullName.toLowerCase().includes(q) ||
-      p.member.phone.includes(q) ||
-      p.member.memberId.toLowerCase().includes(q);
+      (p.member?.fullName || p.guestName || "").toLowerCase().includes(q) ||
+      (p.member?.phone || "").includes(q) ||
+      (p.member?.memberId || "").toLowerCase().includes(q);
 
     const matchesMethod = methodFilter === "ALL" ? true : p.paymentMethod === methodFilter;
     const matchesType =
@@ -157,6 +162,8 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
         ? p.paymentType === "MEMBERSHIP_FEE"
         : typeFilter === "DUE_CLEARANCE"
         ? p.paymentType === "DUE_CLEARANCE"
+        : typeFilter === "OTHER"
+        ? p.paymentType === "OTHER"
         : true;
 
     let matchesTimeframe = true;
@@ -226,9 +233,9 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
       sheetName: "Payments",
       columns: [
         { header: "Receipt No", accessor: (p) => p.receiptNo },
-        { header: "Member ID", accessor: (p) => p.member?.memberId || "" },
-        { header: "Member Name", accessor: (p) => p.member?.fullName || "" },
-        { header: "Mobile", accessor: (p) => p.member?.phone || "" },
+        { header: "Member ID", accessor: (p) => p.member?.memberId || "Guest" },
+        { header: "Member Name", accessor: (p) => p.member?.fullName || p.guestName || "Walk-in / Guest" },
+        { header: "Mobile", accessor: (p) => p.member?.phone || "-" },
         { header: "Payment Date", accessor: (p) => formatDateTime(p.paymentDate) },
         { header: "Amount (₹)", accessor: (p) => p.amount },
         { header: "Payment Mode", accessor: (p) => p.paymentMethod },
@@ -439,6 +446,7 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
                     <option value="ALL">All Payment Types</option>
                     <option value="MEMBERSHIP_FEE">Membership Fee</option>
                     <option value="PERSONAL_TRAINING">Personal Training (PT)</option>
+                    <option value="OTHER">Others</option>
                     <option value="DUE_CLEARANCE">Due Clearance</option>
                   </select>
                 </div>
@@ -542,15 +550,26 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <Link
-                            href={`/portal/members/${pm.member.id}`}
-                            className="font-bold text-sm text-slate-900 hover:text-blue-600 block"
-                          >
-                            {pm.member.fullName}
-                          </Link>
-                          <span className="text-[11px] text-slate-400 font-mono">
-                            {pm.member.memberId} • {pm.member.phone}
-                          </span>
+                          {pm.member ? (
+                            <>
+                              <Link
+                                href={`/portal/members/${pm.member.id}`}
+                                className="font-bold text-sm text-slate-900 hover:text-blue-600 block"
+                              >
+                                {pm.member.fullName}
+                              </Link>
+                              <span className="text-[11px] text-slate-400 font-mono">
+                                {pm.member.memberId} • {pm.member.phone}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <span className="font-bold text-sm text-slate-900 block">
+                                {pm.guestName || "Walk-in / Guest"}
+                              </span>
+                              <span className="text-[11px] text-slate-400 font-mono">Walk-in / Non-Member</span>
+                            </>
+                          )}
                         </div>
                         <span className="text-sm font-bold text-emerald-700">
                           {formatINR(pm.amount)}
@@ -647,15 +666,26 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
                             </div>
                           </td>
                           <td className="py-3 px-4">
-                            <Link
-                              href={`/portal/members/${pm.member.id}`}
-                              className="font-semibold text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 block"
-                            >
-                              {pm.member.fullName}
-                            </Link>
-                            <span className="text-[11px] text-slate-400">
-                              {pm.member.memberId} • {pm.member.phone}
-                            </span>
+                            {pm.member ? (
+                              <>
+                                <Link
+                                  href={`/portal/members/${pm.member.id}`}
+                                  className="font-semibold text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 block"
+                                >
+                                  {pm.member.fullName}
+                                </Link>
+                                <span className="text-[11px] text-slate-400">
+                                  {pm.member.memberId} • {pm.member.phone}
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <span className="font-semibold text-slate-900 dark:text-white block">
+                                  {pm.guestName || "Walk-in / Guest"}
+                                </span>
+                                <span className="text-[11px] text-slate-400">Walk-in / Non-Member</span>
+                              </>
+                            )}
                           </td>
                           <td className="py-3 px-4 text-slate-500 dark:text-slate-400">
                             <div className="flex items-center gap-1.5 group/date">
@@ -701,7 +731,7 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
                               </button>
 
                               {/* WhatsApp Quick Send Button: Admin and SuperUser only */}
-                              {canSendWhatsApp && (
+                              {canSendWhatsApp && pm.member?.phone && (
                                 <button
                                   type="button"
                                   onClick={() => handleSendWhatsAppDirect(pm)}
@@ -965,6 +995,7 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers }: Payme
         prefillPtId={selectedDueTarget?.ptId}
         isDueCollection={Boolean(selectedDueTarget)}
         membersList={allMembers}
+        otherPlans={otherPlans}
         onSuccess={() => {
           router.refresh();
         }}

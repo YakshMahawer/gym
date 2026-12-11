@@ -139,6 +139,7 @@ export async function getReportsData() {
         paymentMethod: true,
         paymentType: true,
         notes: true,
+        guestName: true,
         member: {
           select: {
             id: true,
@@ -348,9 +349,9 @@ export async function getReportsData() {
         amount: amt,
         paymentMethod: p.paymentMethod,
         notes: p.notes?.trim() || "Miscellaneous / Add-on",
-        memberName: p.member.fullName,
-        memberId: p.member.memberId,
-        phone: p.member.phone,
+        memberName: p.member?.fullName || p.guestName || "Walk-in / Guest",
+        memberId: p.member?.memberId || "Guest",
+        phone: p.member?.phone || "-",
       });
     }
   }
@@ -376,7 +377,12 @@ export async function getReportsData() {
       paymentMethod: p.paymentMethod,
       paymentType: p.paymentType,
       notes: p.notes,
-      member: p.member,
+      member: p.member || {
+        id: "",
+        memberId: "Guest",
+        fullName: p.guestName || "Walk-in / Guest",
+        phone: "-",
+      },
       subscription: p.subscription,
       ptSubscription: p.ptSubscription,
       planName,

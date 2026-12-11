@@ -1,14 +1,16 @@
 import { getPayments, getDueSubscriptions } from "@/lib/actions/payments";
 import { getMembers } from "@/lib/actions/members";
+import { getPlans } from "@/lib/actions/plans";
 import { PaymentsClient } from "@/components/payments/PaymentsClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function PaymentsPage() {
-  const [payments, dueSubscriptions, members] = await Promise.all([
+  const [payments, dueSubscriptions, members, otherPlans] = await Promise.all([
     getPayments(),
     getDueSubscriptions(),
     getMembers(),
+    getPlans("OTHER"),
   ]);
 
   const allMembers = (members as any[]).map((m: any) => {
@@ -33,6 +35,7 @@ export default async function PaymentsPage() {
       payments={payments}
       dueSubscriptions={dueSubscriptions}
       allMembers={allMembers}
+      otherPlans={otherPlans as any[]}
     />
   );
 }

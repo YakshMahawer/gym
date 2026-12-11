@@ -15,6 +15,7 @@ interface ReceiptModalProps {
     paymentMethod: string;
     paymentType?: string;
     notes?: string | null;
+    guestName?: string | null;
     whatsappSentAt?: string | Date | null;
     subscription?: {
       planName?: string;
@@ -67,8 +68,8 @@ export function ReceiptModal({ receipt, onClose, onEditPaymentDate }: ReceiptMod
 
   if (!receipt) return null;
 
-  const memberName = receipt.member?.fullName || "Member";
-  const memberId = receipt.member?.memberId || "N/A";
+  const memberName = receipt.member?.fullName || receipt.guestName || "Walk-in / Guest";
+  const memberId = receipt.member?.memberId || "Guest";
   const memberPhone = receipt.member?.phone || "";
 
   const isPT =
@@ -88,10 +89,10 @@ export function ReceiptModal({ receipt, onClose, onEditPaymentDate }: ReceiptMod
     (receipt.ptSubscription
       ? `Personal Training - ${receipt.ptSubscription.planName}${ptTrainer ? ` (Trainer: ${ptTrainer})` : ""}`
       : receipt.subscription?.planName ||
-        receipt.member?.subscriptions?.[0]?.planName ||
-        (receipt.paymentType === "OTHER" && receipt.notes
-          ? `Other: ${receipt.notes}`
-          : receipt.paymentType ? receipt.paymentType.replace(/_/g, " ") : "Gym Membership"));
+      receipt.member?.subscriptions?.[0]?.planName ||
+      (receipt.paymentType === "OTHER" && receipt.notes
+        ? `Other: ${receipt.notes}`
+        : receipt.paymentType ? receipt.paymentType.replace(/_/g, " ") : "Gym Membership"));
 
   const startDate =
     receipt.startDate ||
@@ -149,7 +150,7 @@ export function ReceiptModal({ receipt, onClose, onEditPaymentDate }: ReceiptMod
       >
         {/* Tax Invoice Content Body */}
         <div className="p-6 sm:p-8 space-y-5 text-slate-900 font-sans overflow-y-auto flex-1 print:overflow-visible print:p-0">
-          
+
           {/* Top Header */}
           <div className="flex items-start justify-between pb-4 border-b border-slate-200/80">
             <div>
@@ -354,11 +355,10 @@ export function ReceiptModal({ receipt, onClose, onEditPaymentDate }: ReceiptMod
         <div className="p-4 bg-slate-50 border-t border-slate-200 space-y-3 print:hidden">
           {waStatus && (
             <div
-              className={`p-2.5 rounded-xl text-xs flex items-center justify-between gap-2 border ${
-                waStatus.type === "success"
-                  ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                  : "bg-rose-50 text-rose-800 border-rose-200"
-              }`}
+              className={`p-2.5 rounded-xl text-xs flex items-center justify-between gap-2 border ${waStatus.type === "success"
+                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                : "bg-rose-50 text-rose-800 border-rose-200"
+                }`}
             >
               <div className="flex items-center gap-2">
                 {waStatus.type === "success" ? (
@@ -388,17 +388,16 @@ export function ReceiptModal({ receipt, onClose, onEditPaymentDate }: ReceiptMod
             </button>
 
             <div className="flex items-center gap-2">
-              {/* WhatsApp Receipt Button: Strictly for Admin & SuperUser ONLY */}
-              {canSendWhatsApp && receipt.id && (
+              {/* WhatsApp Receipt Button: Strictly for Admin & SuperUser ONLY (when member has phone) */}
+              {canSendWhatsApp && receipt.id && Boolean(memberPhone && memberPhone.trim().length >= 10) && (
                 <button
                   type="button"
                   onClick={handleSendWhatsApp}
                   disabled={sendingWa}
-                  className={`px-3.5 py-2 text-xs font-bold rounded-xl flex items-center gap-1.5 transition active:scale-95 shadow-xs disabled:opacity-50 ${
-                    waSentAt
-                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
-                      : "bg-emerald-600 hover:bg-emerald-700 text-white"
-                  }`}
+                  className={`px-3.5 py-2 text-xs font-bold rounded-xl flex items-center gap-1.5 transition active:scale-95 shadow-xs disabled:opacity-50 ${waSentAt
+                    ? "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
+                    : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                    }`}
                   title={
                     waSentAt
                       ? `Receipt was already sent on ${formatDate(waSentAt)}. Click to send again.`
@@ -414,8 +413,8 @@ export function ReceiptModal({ receipt, onClose, onEditPaymentDate }: ReceiptMod
                     {sendingWa
                       ? "Sending Receipt..."
                       : waSentAt
-                      ? "Resend Rec"
-                      : "Send Rec"}
+                        ? "Resend Rec"
+                        : "Send Rec"}
                   </span>
                   {waSentAt && (
                     <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-200/80 text-emerald-900 font-mono font-normal ml-0.5">

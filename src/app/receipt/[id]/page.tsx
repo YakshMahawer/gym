@@ -60,11 +60,15 @@ export default async function PublicReceiptPage({ params }: ReceiptPageProps) {
     payment = sandboxStore.getReceiptById(decodedId);
   }
 
-  if (!payment || !payment.member) {
+  if (!payment || (!payment.member && !payment.guestName)) {
     notFound();
   }
 
-  const member = payment.member;
+  const member = payment.member || {
+    fullName: payment.guestName || "Walk-in / Guest",
+    memberId: "Guest",
+    phone: "-",
+  };
   const isPT = Boolean(
     payment.paymentType === "PERSONAL_TRAINING" || payment.ptSubscription
   );

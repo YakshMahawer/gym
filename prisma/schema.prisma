@@ -184,8 +184,9 @@ model MemberPT {
 model Payment {
   id             String              @id @default(cuid())
   receiptNo      String
-  memberId       String
-  member         Member              @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  memberId       String?
+  member         Member?             @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  guestName      String?
   subscriptionId String?
   subscription   MemberSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   ptId           String?
