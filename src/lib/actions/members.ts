@@ -877,3 +877,122 @@ export async function renewSubscription(data: {
     return { success: false, error: error.message || "Failed to renew subscription" };
   }
 }
+
+export async function changeMembershipPlan(data: {
+  memberId: string;
+  subscriptionId: string;
+  planId?: string;
+  planName: string;
+  endDate: string;
+  totalAmount: number;
+  collectNow: number;
+  paymentMethod: PaymentMethod;
+  receiptNo?: string;
+  notes?: string;
+}) {
+  try {
+    const session = await getSessionUser();
+    if (session?.username === "developer") {
+      const { sandboxStore } = await import("@/lib/sandbox-store");
+      return sandboxStore.changeMembershipPlan(data);
+    }
+
+    const existingSub = await prisma.memberSubscription.findUnique({
+      where: { id: data.subscriptionId },
+    });
+
+    if (!existingSub || existingSub.memberId !== data.memberId) {
+      return { success: false, error: "Membership subscription not found." };
+    }
+
+    const oldPlanName = existingSub.planName;
+    const oldPaid = Number(existingSub.paidAmount || 0);
+    const collectNow = Math.max(0, Number(data.collectNow || 0));
+    const newTotal = Math.max(0, Number(data.totalAmount || 0));
+    const newPaid = oldPaid + collectNow;
+    const newDue = Math.max(0, newTotal - newPaid);
+
+    const subscription = await prisma.memberSubscription.update({
+      where: { id: existingSub.id },
+      data: {
+        planId: data.planId || null,
+        planName: data.planName,
+        endDate: new Date(data.endDate),
+        totalAmount: newTotal,
+        paidAmount: newPaid,
+        dueAmount: newDue,
+        status: "ACTIVE",
+      },
+    });
+
+    await prisma.member.update({
+      where: { id: data.memberId },
+      data: { membershipStatus: "ACTIVE" },
+    });
+
+    let payment = null;
+    if (collectNow > 0) {
+      const receiptNo = data.receiptNo?.trim() || (await getNextSequentialReceiptNo(new Date()));
+      payment = await prisma.payment.create({
+        data: {
+          receiptNo,
+          memberId: data.memberId,
+          subscriptionId: subscription.id,
+          amount: collectNow,
+          paymentDate: new Date(),
+          paymentMethod: data.paymentMethod || "UPI",
+          paymentType: "MEMBERSHIP_FEE",
+          notes: data.notes?.trim()
+            ? `Plan Changed (${oldPlanName} -> ${data.planName}) - ${data.notes.trim()}`
+            : `Plan Changed: ${oldPlanName} -> ${data.planName}`,
+        },
+        include: {
+          member: {
+            select: { fullName: true, memberId: true, phone: true },
+          },
+          subscription: {
+            select: { planName: true, startDate: true, endDate: true, dueAmount: true },
+          },
+        },
+      });
+    }
+
+    if (session && session.role !== "SUPERUSER") {
+      const member = await prisma.member.findUnique({
+        where: { id: data.memberId },
+        select: { fullName: true, memberId: true },
+      });
+      const { recordAuditLog } = await import("@/lib/audit");
+      await recordAuditLog({
+        username: session.username,
+        role: session.role,
+        userId: session.id,
+        action: "MEMBERSHIP_PLAN_CHANGED",
+        category: "MEMBERSHIP_DATES_CHANGED",
+        title: `Membership Plan Changed: ${member?.fullName || "Member"}`,
+        details: `${session.name} changed plan for ${member?.fullName || "Member"} from ${oldPlanName} to ${data.planName} (Total: ₹${newTotal.toLocaleString()}, Collected: ₹${collectNow.toLocaleString()}, Due: ₹${newDue.toLocaleString()})`,
+        metadata: {
+          memberId: data.memberId,
+          subscriptionId: subscription.id,
+          oldPlanName,
+          newPlanName: data.planName,
+          totalAmount: newTotal,
+          collectNow,
+          newDue,
+        },
+      });
+    }
+
+    revalidatePath(`/portal/members/${data.memberId}`);
+    revalidatePath(`/portal/members/${data.memberId}/edit`);
+    revalidateTag("members");
+    revalidatePath("/portal/members");
+    revalidatePath("/portal/payments");
+    revalidatePath("/portal/reports");
+    revalidatePath("/portal");
+    return { success: true, subscription, payment };
+  } catch (error: any) {
+    console.error("Change membership plan error:", error);
+    return { success: false, error: error.message || "Failed to change membership plan" };
+  }
+}

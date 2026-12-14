@@ -288,7 +288,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
             className="flex-1 sm:flex-none px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition active:bg-indigo-800"
           >
             <Dumbbell className="w-3.5 h-3.5 text-indigo-200" />
-            <span>{isPTOngoing ? "Extend PT" : latestPT ? "Renew PT" : "+ PT Add-on"}</span>
+            <span>{latestPT ? "Renew PT" : "+ PT Add-on"}</span>
           </button>
 
           {/* Payment Due Reminder: Shown only if member has any pending due */}
@@ -327,7 +327,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
               className="flex-1 sm:flex-none px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition active:bg-slate-800"
             >
               <RefreshCw className="w-3.5 h-3.5 text-amber-400" />
-              <span>{isOngoing ? "Extend Plan" : "Renew Plan"}</span>
+              <span>Renew Plan</span>
             </button>
           )}
 
@@ -1015,8 +1015,6 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
                 <h3 className="font-bold text-sm text-slate-900">
                   {!activeSub
                     ? "Assign Membership Package & Activate"
-                    : isOngoing
-                    ? "Renew / Extend Plan"
                     : "Renew Membership"}
                 </h3>
                 <p className="text-[11px] text-slate-400">
@@ -1055,7 +1053,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  {isOngoing ? "Extension Start Date (From Expiry)" : "Start Date"}
+                  {isOngoing ? "Renewal Start Date (From Expiry)" : "Start Date"}
                 </label>
                 <input
                   type="date"

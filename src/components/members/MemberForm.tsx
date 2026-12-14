@@ -19,16 +19,19 @@ import {
   Printer,
   Sparkles,
   Info,
+  RefreshCw,
+  Dumbbell,
 } from "lucide-react";
 import Link from "next/link";
 import { createMember, updateMember, CreateMemberInput } from "@/lib/actions/members";
 import { generateMemberId, formatINR, formatDateTime, formatDate, calculateDaysRemaining, isValidPhoneNumber, cleanPhoneNumber } from "@/lib/utils";
 import { PaymentMethod } from "@prisma/client";
 import { ReceiptModal } from "@/components/payments/ReceiptModal";
+import { ChangePlanModal } from "@/components/modals/ChangePlanModal";
 
 interface MemberFormProps {
   initialData?: any;
-  plans?: Array<{ id: string; name: string; price: number; durationInDays: number }>;
+  plans?: Array<{ id: string; name: string; price: number; durationInDays: number; category?: string; sessions?: number | null }>;
   membersLookup?: Array<{ id: string; memberId: string; fullName: string; phone: string }>;
   initialMemberId?: string;
   isEdit?: boolean;
@@ -51,14 +54,21 @@ export function MemberForm({
 
   // Selected receipt for printing in modal
   const [selectedReceiptForPrint, setSelectedReceiptForPrint] = useState<any | null>(null);
+  const [changePlanMode, setChangePlanMode] = useState<"MEMBERSHIP" | "PT" | null>(null);
 
   // Current member ID if already created/saved
   const [currentMemberId, setCurrentMemberId] = useState<string | null>(initialData?.id || null);
+
+  const gymPlans = plans.filter((p) => !p.category || p.category === "GYM");
+  const ptPlans = plans.filter((p) => p.category === "PT");
 
   // Active subscription analysis for smart extension start date
   const activeSub = initialData?.subscriptions?.find(
     (s: any) => new Date(s.endDate) > new Date()
   ) || initialData?.subscriptions?.[0];
+  const latestPT = initialData?.ptSubscriptions?.find(
+    (pt: any) => new Date(pt.endDate) > new Date()
+  ) || initialData?.ptSubscriptions?.[0];
   const isExistingOngoing = activeSub && new Date(activeSub.endDate) > new Date();
   const daysLeftInActiveSub = activeSub ? calculateDaysRemaining(activeSub.endDate) : 0;
 
@@ -82,11 +92,11 @@ export function MemberForm({
 
   const defaultCalculatedEndDate = matchedPlan
     ? new Date(
-        new Date(defaultCalculatedStartDate).getTime() +
-          (matchedPlan.durationInDays || 30) * 24 * 60 * 60 * 1000
-      )
-        .toISOString()
-        .split("T")[0]
+      new Date(defaultCalculatedStartDate).getTime() +
+      (matchedPlan.durationInDays || 30) * 24 * 60 * 60 * 1000
+    )
+      .toISOString()
+      .split("T")[0]
     : "";
 
   const [formData, setFormData] = useState<CreateMemberInput>({
@@ -252,7 +262,7 @@ export function MemberForm({
   return (
     <div className="space-y-4">
       {/* Top Header */}
-      <div className="flex items-center justify-between bg-white px-4 py-3 rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 rounded-xl border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
         <div className="flex items-center gap-3">
           <Link
             href="/portal/members"
@@ -265,17 +275,41 @@ export function MemberForm({
               {isEdit ? `Edit: ${initialData?.fullName || "Member"}` : "Register New Member"}
             </h1>
             <p className="text-xs text-slate-400">
-              {isEdit ? "Update member details & package renewals" : "Fill details across steps to register member"}
+              {isEdit ? "Update member details or change active plans" : "Fill details across steps to register member"}
             </p>
           </div>
         </div>
 
-        {savedSuccessMsg && (
-          <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200 flex items-center gap-1">
-            <Check className="w-3.5 h-3.5" />
-            <span>{savedSuccessMsg}</span>
-          </span>
-        )}
+        <div className="flex items-center gap-2 flex-wrap">
+          {isEdit && activeSub && (
+            <button
+              type="button"
+              onClick={() => setChangePlanMode("MEMBERSHIP")}
+              className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
+            >
+              <RefreshCw className="w-3.5 h-3.5 text-amber-400" />
+              <span>Change Plan</span>
+            </button>
+          )}
+
+          {isEdit && latestPT && (
+            <button
+              type="button"
+              onClick={() => setChangePlanMode("PT")}
+              className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
+            >
+              <Dumbbell className="w-3.5 h-3.5 text-indigo-200" />
+              <span>Change PT</span>
+            </button>
+          )}
+
+          {savedSuccessMsg && (
+            <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200 flex items-center gap-1">
+              <Check className="w-3.5 h-3.5" />
+              <span>{savedSuccessMsg}</span>
+            </span>
+          )}
+        </div>
       </div>
 
       {error && (
@@ -290,11 +324,10 @@ export function MemberForm({
           <button
             type="button"
             onClick={() => setActiveTab("basic")}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
-              activeTab === "basic"
-                ? "bg-white text-slate-900 shadow-xs border border-slate-200/60"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${activeTab === "basic"
+              ? "bg-white text-slate-900 shadow-xs border border-slate-200/60"
+              : "text-slate-600 hover:text-slate-900"
+              }`}
           >
             <User className="w-3.5 h-3.5" />
             <span>1. Basic Info *</span>
@@ -308,11 +341,10 @@ export function MemberForm({
                 setActiveTab("additional");
               }
             }}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed ${
-              activeTab === "additional"
-                ? "bg-white text-slate-900 shadow-xs border border-slate-200/60"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed ${activeTab === "additional"
+              ? "bg-white text-slate-900 shadow-xs border border-slate-200/60"
+              : "text-slate-600 hover:text-slate-900"
+              }`}
           >
             <Briefcase className="w-3.5 h-3.5" />
             <span>2. Additional Info</span>
@@ -326,11 +358,10 @@ export function MemberForm({
                 setActiveTab("health");
               }
             }}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed ${
-              activeTab === "health"
-                ? "bg-white text-slate-900 shadow-xs border border-slate-200/60"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed ${activeTab === "health"
+              ? "bg-white text-slate-900 shadow-xs border border-slate-200/60"
+              : "text-slate-600 hover:text-slate-900"
+              }`}
           >
             <Heart className="w-3.5 h-3.5" />
             <span>3. Health Questionnaire</span>
@@ -344,11 +375,10 @@ export function MemberForm({
                 setActiveTab("membership");
               }
             }}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed ${
-              activeTab === "membership"
-                ? "bg-white text-slate-900 shadow-xs border border-slate-200/60"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed ${activeTab === "membership"
+              ? "bg-white text-slate-900 shadow-xs border border-slate-200/60"
+              : "text-slate-600 hover:text-slate-900"
+              }`}
           >
             <CreditCard className="w-3.5 h-3.5" />
             <span>4. Plan & Payments</span>
@@ -758,22 +788,20 @@ export function MemberForm({
                       <button
                         type="button"
                         onClick={() => setFormData({ ...formData, [item.key]: true })}
-                        className={`px-2.5 py-0.5 rounded text-xs font-semibold transition ${
-                          (formData as any)[item.key]
-                            ? "bg-rose-600 text-white"
-                            : "bg-slate-200 text-slate-700 hover:bg-slate-300"
-                        }`}
+                        className={`px-2.5 py-0.5 rounded text-xs font-semibold transition ${(formData as any)[item.key]
+                          ? "bg-rose-600 text-white"
+                          : "bg-slate-200 text-slate-700 hover:bg-slate-300"
+                          }`}
                       >
                         YES
                       </button>
                       <button
                         type="button"
                         onClick={() => setFormData({ ...formData, [item.key]: false })}
-                        className={`px-2.5 py-0.5 rounded text-xs font-semibold transition ${
-                          !(formData as any)[item.key]
-                            ? "bg-slate-900 text-white"
-                            : "bg-slate-200 text-slate-700 hover:bg-slate-300"
-                        }`}
+                        className={`px-2.5 py-0.5 rounded text-xs font-semibold transition ${!(formData as any)[item.key]
+                          ? "bg-slate-900 text-white"
+                          : "bg-slate-200 text-slate-700 hover:bg-slate-300"
+                          }`}
                       >
                         NO
                       </button>
@@ -829,200 +857,328 @@ export function MemberForm({
           {/* TAB 4: Plan & Payments */}
           {activeTab === "membership" && (
             <div className="space-y-4 animate-in fade-in duration-100">
-              
-              {/* Gym Common Sense: Active Plan Status Banner & Smart Extension Start Notice */}
-              {isExistingOngoing && activeSub && (
-                <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-start gap-3">
-                  <div className="p-1.5 bg-emerald-100 text-emerald-800 rounded-lg shrink-0 mt-0.5">
-                    <Sparkles className="w-4 h-4" />
-                  </div>
-                  <div className="text-xs space-y-0.5">
-                    <p className="font-bold text-emerald-900">
-                      Currently Active Plan: {activeSub.planName}
-                    </p>
-                    <p className="text-emerald-700">
-                      Valid until <strong className="font-semibold">{formatDate(activeSub.endDate)}</strong> ({daysLeftInActiveSub} days remaining).
-                    </p>
-                    <p className="text-[11px] text-emerald-800/80 pt-1">
-                      💡 <strong>Smart Extension:</strong> Renewal start date is set automatically to <strong className="font-mono font-semibold">{formatDate(formData.startDate)}</strong> so the member doesn't lose any current active days.
-                    </p>
-                  </div>
-                </div>
-              )}
+              {isEdit ? (
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Current Membership Plan Card */}
+                    <div className="p-4 bg-slate-50 rounded-xl border border-slate-200/80 space-y-3 flex flex-col justify-between">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                            <CreditCard className="w-3.5 h-3.5 text-slate-700" />
+                            <span>Membership Plan</span>
+                          </h3>
+                          {activeSub && (
+                            <span
+                              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                                isExistingOngoing
+                                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                  : "bg-slate-100 text-slate-600 border border-slate-200"
+                              }`}
+                            >
+                              {isExistingOngoing ? `${daysLeftInActiveSub}d left` : "Expired"}
+                            </span>
+                          )}
+                        </div>
 
-              {/* TOP SECTION: Assign / Renew Membership Package (Moved to TOP per user request) */}
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200/80 space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                    <CreditCard className="w-3.5 h-3.5 text-slate-700" />
-                    <span>{isExistingOngoing ? "Renew / Extend Membership Package" : "Assign Membership Package"}</span>
-                  </h3>
-                  <span className="text-[11px] text-slate-400">{plans.length} Available Plans</span>
-                </div>
+                        {activeSub ? (
+                          <div className="space-y-1.5 text-xs bg-white p-3 rounded-lg border border-slate-200">
+                            <div className="font-bold text-slate-900 text-sm">{activeSub.planName}</div>
+                            <div className="text-slate-600 flex justify-between">
+                              <span>Start Date</span>
+                              <span className="font-mono">{formatDate(activeSub.startDate)}</span>
+                            </div>
+                            <div className="text-slate-600 flex justify-between">
+                              <span>Expiry Date</span>
+                              <span className="font-mono">{formatDate(activeSub.endDate)}</span>
+                            </div>
+                            <div className="text-slate-600 flex justify-between pt-1 border-t border-slate-100">
+                              <span>Paid / Total</span>
+                              <span className="font-semibold text-slate-900">
+                                {formatINR(activeSub.paidAmount)} / {formatINR(activeSub.totalAmount)}
+                              </span>
+                            </div>
+                            {activeSub.dueAmount > 0 && (
+                              <div className="text-rose-600 flex justify-between font-semibold">
+                                <span>Pending Due</span>
+                                <span>{formatINR(activeSub.dueAmount)}</span>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="text-xs text-slate-500 bg-white p-3 rounded-lg border border-slate-200">
+                            No membership subscription found yet. Assign one from the Member Profile page.
+                          </div>
+                        )}
+                      </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                      Select Plan
-                    </label>
-                    <select
-                      value={formData.planName}
-                      onChange={(e) => handlePlanSelect(e.target.value)}
-                      className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white font-medium"
-                    >
-                      <option value="">-- No Plan Selected (Assign Later) --</option>
-                      {plans.map((p) => (
-                        <option key={p.id} value={p.name}>
-                          {p.name} (Amt:- {p.price.toFixed(2)})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                        Start Date {isExistingOngoing && <span className="text-emerald-600">(Extended)</span>}
-                      </label>
-                      <input
-                        type="date"
-                        value={formData.startDate}
-                        onChange={(e) => {
-                          const start = new Date(e.target.value);
-                          const matched = plans.find((p) => p.name === formData.planName);
-                          const end = new Date(
-                            start.getTime() + (matched?.durationInDays || 30) * 24 * 60 * 60 * 1000
-                          );
-                          setFormData({
-                            ...formData,
-                            startDate: e.target.value,
-                            endDate: end.toISOString().split("T")[0],
-                          });
-                        }}
-                        className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">Expiry Date</label>
-                      <input
-                        type="date"
-                        value={formData.endDate}
-                        onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
-                        className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Plan Fee (Rs.)</label>
-                    <input
-                      type="number"
-                      placeholder="0"
-                      value={formData.totalAmount === 0 ? "" : (formData.totalAmount ?? "")}
-                      onFocus={(e) => e.target.select()}
-                      onChange={(e) => {
-                        const raw = e.target.value.replace(/^0+(?=\d)/, "");
-                        setFormData({ ...formData, totalAmount: raw === "" ? 0 : Number(raw) });
-                      }}
-                      className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg font-semibold text-slate-800"
-                    />
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Amount Paid (Rs.)</label>
-                      <div className="flex items-center gap-1.5">
+                      {activeSub && (
                         <button
                           type="button"
-                          onClick={() => setFormData({ ...formData, paidAmount: formData.totalAmount || 0 })}
-                          className="text-[10px] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-2 py-0.5 rounded transition"
-                          title="Set full amount as paid"
+                          onClick={() => setChangePlanMode("MEMBERSHIP")}
+                          className="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition"
                         >
-                          Paid in Full
+                          <RefreshCw className="w-3.5 h-3.5 text-amber-400" />
+                          <span>Change Plan</span>
                         </button>
+                      )}
+                    </div>
+
+                    {/* Current PT Plan Card (only if taken PT) */}
+                    {latestPT && (
+                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-200/80 space-y-3 flex flex-col justify-between">
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                              <Dumbbell className="w-3.5 h-3.5 text-indigo-600" />
+                              <span>Personal Training (PT)</span>
+                            </h3>
+                            <span
+                              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                                new Date(latestPT.endDate) > new Date()
+                                  ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                                  : "bg-slate-100 text-slate-600 border border-slate-200"
+                              }`}
+                            >
+                              {new Date(latestPT.endDate) > new Date() ? "Active" : "Expired"}
+                            </span>
+                          </div>
+
+                          <div className="space-y-1.5 text-xs bg-white p-3 rounded-lg border border-slate-200">
+                            <div className="font-bold text-slate-900 text-sm">{latestPT.planName}</div>
+                            <div className="text-slate-600 flex justify-between">
+                              <span>Trainer</span>
+                              <span className="font-medium text-slate-800">{latestPT.trainerName || "-"}</span>
+                            </div>
+                            <div className="text-slate-600 flex justify-between">
+                              <span>Start / Expiry</span>
+                              <span className="font-mono">
+                                {formatDate(latestPT.startDate)} → {formatDate(latestPT.endDate)}
+                              </span>
+                            </div>
+                            <div className="text-slate-600 flex justify-between pt-1 border-t border-slate-100">
+                              <span>Paid / Total</span>
+                              <span className="font-semibold text-slate-900">
+                                {formatINR(latestPT.paidAmount)} / {formatINR(latestPT.totalAmount)}
+                              </span>
+                            </div>
+                            {latestPT.dueAmount > 0 && (
+                              <div className="text-rose-600 flex justify-between font-semibold">
+                                <span>PT Pending Due</span>
+                                <span>{formatINR(latestPT.dueAmount)}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
                         <button
                           type="button"
-                          onClick={() => setFormData({ ...formData, paidAmount: 0 })}
-                          className="text-[10px] text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-2 py-0.5 rounded transition"
-                          title="Mark full fee as pending due"
+                          onClick={() => setChangePlanMode("PT")}
+                          className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition"
                         >
-                          Full Due (Rs. 0)
+                          <Dumbbell className="w-3.5 h-3.5 text-indigo-200" />
+                          <span>Change PT</span>
                         </button>
                       </div>
-                    </div>
-                    <input
-                      type="number"
-                      placeholder="0"
-                      value={formData.paidAmount === 0 ? "" : (formData.paidAmount ?? "")}
-                      onFocus={(e) => e.target.select()}
-                      onChange={(e) => {
-                        const raw = e.target.value.replace(/^0+(?=\d)/, "");
-                        setFormData({ ...formData, paidAmount: raw === "" ? 0 : Number(raw) });
-                      }}
-                      className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg font-semibold text-emerald-700"
-                    />
+                    )}
                   </div>
 
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Balance Due (Rs.)</label>
-                    <div className="px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white font-bold text-rose-600">
-                      Rs. {calculatedDue.toLocaleString("en-IN")}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Payment Method</label>
-                    <select
-                      value={formData.paymentMethod}
-                      onChange={(e) =>
-                        setFormData({ ...formData, paymentMethod: e.target.value as PaymentMethod })
-                      }
-                      className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white"
+                  {/* Action Buttons for Profile Save */}
+                  <div className="flex justify-between items-center pt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("health")}
+                      className="px-3.5 py-1.5 border border-slate-200 text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-50 transition"
                     >
-                      <option value="UPI">UPI (GPay, PhonePe, Paytm)</option>
-                      <option value="CASH">Cash</option>
-                      <option value="CARD">Card / POS</option>
-                      <option value="BANK_TRANSFER">Bank Transfer</option>
-                      <option value="CHEQUE">Cheque</option>
-                    </select>
+                      ← Back
+                    </button>
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => handleSaveMember()}
+                      className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-lg shadow-sm transition"
+                    >
+                      {loading ? "Saving..." : "Save Profile Details"}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* TOP SECTION: Assign Membership Package (New Member) */}
+                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200/80 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                        <CreditCard className="w-3.5 h-3.5 text-slate-700" />
+                        <span>Assign Membership Package</span>
+                      </h3>
+                      <span className="text-[11px] text-slate-400">{gymPlans.length} Available Plans</span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          Select Plan
+                        </label>
+                        <select
+                          value={formData.planName}
+                          onChange={(e) => handlePlanSelect(e.target.value)}
+                          className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white font-medium"
+                        >
+                          <option value="">-- No Plan Selected (Assign Later) --</option>
+                          {gymPlans.map((p) => (
+                            <option key={p.id} value={p.name}>
+                              {p.name} (Amt:- {p.price.toFixed(2)})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            Start Date
+                          </label>
+                          <input
+                            type="date"
+                            value={formData.startDate}
+                            onChange={(e) => {
+                              const start = new Date(e.target.value);
+                              const matched = gymPlans.find((p) => p.name === formData.planName);
+                              const end = new Date(
+                                start.getTime() + (matched?.durationInDays || 30) * 24 * 60 * 60 * 1000
+                              );
+                              setFormData({
+                                ...formData,
+                                startDate: e.target.value,
+                                endDate: end.toISOString().split("T")[0],
+                              });
+                            }}
+                            className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">Expiry Date</label>
+                          <input
+                            type="date"
+                            value={formData.endDate}
+                            onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
+                            className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">Plan Fee (Rs.)</label>
+                        <input
+                          type="number"
+                          placeholder="0"
+                          value={formData.totalAmount === 0 ? "" : (formData.totalAmount ?? "")}
+                          onFocus={(e) => e.target.select()}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/^0+(?=\d)/, "");
+                            setFormData({ ...formData, totalAmount: raw === "" ? 0 : Number(raw) });
+                          }}
+                          className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg font-semibold text-slate-800"
+                        />
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Amount Paid (Rs.)</label>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setFormData({ ...formData, paidAmount: formData.totalAmount || 0 })}
+                              className="text-[10px] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-2 py-0.5 rounded transition"
+                              title="Set full amount as paid"
+                            >
+                              Paid in Full
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setFormData({ ...formData, paidAmount: 0 })}
+                              className="text-[10px] text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-2 py-0.5 rounded transition"
+                              title="Mark full fee as pending due"
+                            >
+                              Full Due (Rs. 0)
+                            </button>
+                          </div>
+                        </div>
+                        <input
+                          type="number"
+                          placeholder="0"
+                          value={formData.paidAmount === 0 ? "" : (formData.paidAmount ?? "")}
+                          onFocus={(e) => e.target.select()}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/^0+(?=\d)/, "");
+                            setFormData({ ...formData, paidAmount: raw === "" ? 0 : Number(raw) });
+                          }}
+                          className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg font-semibold text-emerald-700"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">Balance Due (Rs.)</label>
+                        <div className="px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white font-bold text-rose-600">
+                          Rs. {calculatedDue.toLocaleString("en-IN")}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">Payment Method</label>
+                        <select
+                          value={formData.paymentMethod}
+                          onChange={(e) =>
+                            setFormData({ ...formData, paymentMethod: e.target.value as PaymentMethod })
+                          }
+                          className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white"
+                        >
+                          <option value="UPI">UPI (GPay, PhonePe, Paytm)</option>
+                          <option value="CASH">Cash</option>
+                          <option value="CARD">Card / POS</option>
+                          <option value="BANK_TRANSFER">Bank Transfer</option>
+                          <option value="CHEQUE">Cheque</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">Payment Remarks</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. Transaction Ref / Notes"
+                          value={formData.paymentNotes || ""}
+                          onChange={(e) => setFormData({ ...formData, paymentNotes: e.target.value })}
+                          className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg"
+                        />
+                      </div>
+                    </div>
                   </div>
 
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Payment Remarks</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Transaction Ref / Notes"
-                      value={formData.paymentNotes || ""}
-                      onChange={(e) => setFormData({ ...formData, paymentNotes: e.target.value })}
-                      className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg"
-                    />
+                  {/* Action Buttons for Plan & Member Save */}
+                  <div className="flex justify-between items-center pt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("health")}
+                      className="px-3.5 py-1.5 border border-slate-200 text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-50 transition"
+                    >
+                      ← Back
+                    </button>
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => handleSaveMember()}
+                      className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-lg shadow-sm transition"
+                    >
+                      {loading ? "Saving..." : "Save Member & Complete"}
+                    </button>
                   </div>
-                </div>
-              </div>
-
-              {/* Action Buttons for Plan & Member Save */}
-              <div className="flex justify-between items-center pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("health")}
-                  className="px-3.5 py-1.5 border border-slate-200 text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-50 transition"
-                >
-                  ← Back
-                </button>
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => handleSaveMember()}
-                  className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-lg shadow-sm transition"
-                >
-                  {loading ? "Saving..." : "Save Member & Complete"}
-                </button>
-              </div>
+                </>
+              )}
 
               {/* BOTTOM SECTION: Member Payment History with Print Receipt Option */}
               {initialData?.payments && initialData.payments.length > 0 && (
@@ -1130,6 +1286,34 @@ export function MemberForm({
         <ReceiptModal
           receipt={selectedReceiptForPrint}
           onClose={() => setSelectedReceiptForPrint(null)}
+        />
+      )}
+
+      {/* Change Membership / PT Plan Modal (Edit mode only) */}
+      {isEdit && changePlanMode && initialData && (
+        <ChangePlanModal
+          isOpen={Boolean(changePlanMode)}
+          onClose={() => setChangePlanMode(null)}
+          mode={changePlanMode}
+          member={{
+            id: initialData.id,
+            fullName: initialData.fullName,
+            memberId: initialData.memberId,
+            phone: initialData.phone,
+          }}
+          currentSub={activeSub}
+          currentPT={latestPT}
+          gymPlans={gymPlans}
+          ptPlans={ptPlans}
+          onSuccess={({ payment }) => {
+            setSavedSuccessMsg(
+              changePlanMode === "PT" ? "PT plan changed!" : "Membership plan changed!"
+            );
+            if (payment) {
+              setSelectedReceiptForPrint(payment);
+            }
+            router.refresh();
+          }}
         />
       )}
     </div>

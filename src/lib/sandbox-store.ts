@@ -1134,6 +1134,81 @@ class SandboxStore {
     return { success: true, subscription, payment };
   }
 
+  public changeMembershipPlan(input: {
+    memberId: string;
+    subscriptionId: string;
+    planId?: string;
+    planName: string;
+    endDate: string;
+    totalAmount: number;
+    collectNow: number;
+    paymentMethod: string;
+    receiptNo?: string;
+    notes?: string;
+  }) {
+    const data = this.load();
+    const member = data.members.find((m) => m.id === input.memberId || m.memberId === input.memberId);
+    if (!member) {
+      return { success: false, error: "Member not found in sandbox" };
+    }
+
+    const sub = data.subscriptions.find(
+      (s) => s.id === input.subscriptionId && s.memberId === member.id
+    );
+    if (!sub) {
+      return { success: false, error: "Membership subscription not found in sandbox" };
+    }
+
+    const now = new Date();
+    const oldPlanName = sub.planName;
+    const oldPaid = Number(sub.paidAmount || 0);
+    const collectNow = Math.max(0, Number(input.collectNow || 0));
+    const newTotal = Math.max(0, Number(input.totalAmount || 0));
+    const newPaid = oldPaid + collectNow;
+    const newDue = Math.max(0, newTotal - newPaid);
+
+    sub.planId = input.planId || null;
+    sub.planName = input.planName;
+    sub.endDate = new Date(input.endDate).toISOString();
+    sub.totalAmount = newTotal;
+    sub.paidAmount = newPaid;
+    sub.dueAmount = newDue;
+    sub.status = "ACTIVE";
+    sub.updatedAt = now.toISOString();
+
+    member.membershipStatus = "ACTIVE";
+
+    let payment = null;
+    if (collectNow > 0) {
+      const receiptNo = input.receiptNo?.trim() || this.getNextSequentialReceiptNo(now);
+      const rawPayment = {
+        id: `dev-pay-${Date.now()}`,
+        receiptNo,
+        memberId: member.id,
+        subscriptionId: sub.id,
+        ptId: null,
+        amount: collectNow,
+        paymentDate: now.toISOString(),
+        paymentMethod: input.paymentMethod || "UPI",
+        paymentType: "MEMBERSHIP_FEE",
+        notes: input.notes?.trim()
+          ? `Plan Changed (${oldPlanName} -> ${input.planName}) - ${input.notes.trim()}`
+          : `Plan Changed: ${oldPlanName} -> ${input.planName}`,
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+      };
+      data.payments.push(rawPayment);
+      payment = {
+        ...rawPayment,
+        member: { fullName: member.fullName, memberId: member.memberId, phone: member.phone },
+        subscription: { planName: sub.planName, startDate: sub.startDate, endDate: sub.endDate, dueAmount: sub.dueAmount },
+      };
+    }
+
+    this.save();
+    return { success: true, subscription: sub, payment };
+  }
+
   public deleteMember(id: string) {
     const data = this.load();
     const memberIdx = data.members.findIndex((m) => m.id === id || m.memberId === id);
@@ -2061,6 +2136,86 @@ class SandboxStore {
         updatedAt: new Date().toISOString(),
       };
       data.payments.push(payment);
+    }
+
+    this.save();
+    return { success: true, pt, payment };
+  }
+
+  public changeMemberPTPlan(input: {
+    memberId: string;
+    ptId: string;
+    planName: string;
+    trainerName?: string;
+    totalSessions?: number;
+    endDate: string;
+    totalAmount: number;
+    collectNow: number;
+    paymentMethod: string;
+    receiptNo?: string;
+    notes?: string;
+  }) {
+    const data = this.load();
+    const member = data.members.find((m) => m.id === input.memberId || m.memberId === input.memberId);
+    if (!member) {
+      return { success: false, error: "Member not found in sandbox" };
+    }
+
+    const pt = data.ptSubscriptions.find(
+      (p) => p.id === input.ptId && p.memberId === member.id
+    );
+    if (!pt) {
+      return { success: false, error: "PT record not found in sandbox" };
+    }
+
+    const now = new Date();
+    const oldPlanName = pt.planName;
+    const oldPaid = Number(pt.paidAmount || 0);
+    const collectNow = Math.max(0, Number(input.collectNow || 0));
+    const newTotal = Math.max(0, Number(input.totalAmount || 0));
+    const newPaid = oldPaid + collectNow;
+    const newDue = Math.max(0, newTotal - newPaid);
+    const parsedEnd = new Date(
+      input.endDate.includes("T") ? input.endDate : `${input.endDate}T00:00:00.000Z`
+    );
+    const sessions = input.totalSessions ? Number(input.totalSessions) : pt.totalSessions;
+
+    pt.planName = input.planName;
+    pt.trainerName = input.trainerName?.trim() || pt.trainerName || "-";
+    pt.totalSessions = sessions;
+    pt.endDate = parsedEnd.toISOString();
+    pt.totalAmount = newTotal;
+    pt.paidAmount = newPaid;
+    pt.dueAmount = newDue;
+    pt.status = sessions && (pt.completedSessions || 0) >= sessions ? "COMPLETED" : "ACTIVE";
+    if (input.notes?.trim()) pt.notes = input.notes.trim();
+    pt.updatedAt = now.toISOString();
+
+    let payment = null;
+    if (collectNow > 0) {
+      const receiptNo = input.receiptNo?.trim() || this.getNextSequentialReceiptNo(now);
+      const rawPayment = {
+        id: `dev-pay-${Date.now()}`,
+        receiptNo,
+        memberId: member.id,
+        subscriptionId: null,
+        ptId: pt.id,
+        amount: collectNow,
+        paymentDate: now.toISOString(),
+        paymentMethod: input.paymentMethod || "UPI",
+        paymentType: "PERSONAL_TRAINING",
+        notes: input.notes?.trim()
+          ? `PT Plan Changed (${oldPlanName} -> ${input.planName}) - ${input.notes.trim()}`
+          : `PT Plan Changed: ${oldPlanName} -> ${input.planName}`,
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+      };
+      data.payments.push(rawPayment);
+      payment = {
+        ...rawPayment,
+        member: { fullName: member.fullName, memberId: member.memberId, phone: member.phone },
+        ptSubscription: { planName: pt.planName, trainerName: pt.trainerName, startDate: pt.startDate, endDate: pt.endDate, dueAmount: pt.dueAmount },
+      };
     }
 
     this.save();

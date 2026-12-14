@@ -192,3 +192,136 @@ export async function getPTList() {
     return [];
   }
 }
+
+export interface ChangeMemberPTInput {
+  memberId: string;
+  ptId: string;
+  planName: string;
+  trainerName?: string;
+  totalSessions?: number;
+  endDate: string;
+  totalAmount: number;
+  collectNow: number;
+  paymentMethod: PaymentMethod;
+  receiptNo?: string;
+  notes?: string;
+}
+
+export async function changeMemberPTPlan(input: ChangeMemberPTInput): Promise<
+  | { success: true; pt: any; payment: any }
+  | { success: false; error: string; pt?: undefined; payment?: undefined }
+> {
+  try {
+    const session = await getSessionUser();
+    if (session?.username === "developer") {
+      const { sandboxStore } = await import("@/lib/sandbox-store");
+      return sandboxStore.changeMemberPTPlan(input);
+    }
+
+    const existingPT = await prisma.memberPT.findUnique({
+      where: { id: input.ptId },
+    });
+
+    if (!existingPT || existingPT.memberId !== input.memberId) {
+      return { success: false, error: "Personal Training record not found." };
+    }
+
+    const oldPlanName = existingPT.planName;
+    const oldPaid = Number(existingPT.paidAmount || 0);
+    const collectNow = Math.max(0, Number(input.collectNow || 0));
+    const newTotal = Math.max(0, Number(input.totalAmount || 0));
+    const newPaid = oldPaid + collectNow;
+    const newDue = Math.max(0, newTotal - newPaid);
+    const parsedEnd = new Date(
+      input.endDate.includes("T") ? input.endDate : `${input.endDate}T00:00:00.000Z`
+    );
+    const sessions = input.totalSessions ? Number(input.totalSessions) : existingPT.totalSessions;
+    const nextStatus: PTStatus =
+      sessions && existingPT.completedSessions >= sessions ? "COMPLETED" : "ACTIVE";
+
+    const pt = await prisma.memberPT.update({
+      where: { id: existingPT.id },
+      data: {
+        planName: input.planName,
+        trainerName: input.trainerName?.trim() || existingPT.trainerName || "-",
+        totalSessions: sessions,
+        endDate: parsedEnd,
+        totalAmount: newTotal,
+        paidAmount: newPaid,
+        dueAmount: newDue,
+        status: nextStatus,
+        notes: input.notes?.trim() ? input.notes.trim() : existingPT.notes,
+      },
+    });
+
+    let payment = null;
+    if (collectNow > 0) {
+      const receiptNo = input.receiptNo?.trim() || (await getNextSequentialReceiptNo(new Date()));
+      payment = await prisma.payment.create({
+        data: {
+          receiptNo,
+          memberId: input.memberId,
+          ptId: pt.id,
+          amount: collectNow,
+          paymentDate: new Date(),
+          paymentMethod: input.paymentMethod || "UPI",
+          paymentType: "PERSONAL_TRAINING",
+          notes: input.notes?.trim()
+            ? `PT Plan Changed (${oldPlanName} -> ${input.planName}) - ${input.notes.trim()}`
+            : `PT Plan Changed: ${oldPlanName} -> ${input.planName}`,
+        },
+        include: {
+          member: {
+            select: { fullName: true, memberId: true, phone: true },
+          },
+          ptSubscription: {
+            select: { planName: true, trainerName: true, startDate: true, endDate: true, dueAmount: true },
+          },
+        },
+      });
+    }
+
+    if (session && session.role !== "SUPERUSER") {
+      const member = await prisma.member.findUnique({
+        where: { id: input.memberId },
+        select: { fullName: true, memberId: true },
+      });
+      const { recordAuditLog } = await import("@/lib/audit");
+      await recordAuditLog({
+        username: session.username,
+        role: session.role,
+        userId: session.id,
+        action: "PT_PLAN_CHANGED",
+        category: "PT",
+        title: `PT Plan Changed: ${member?.fullName || "Member"}`,
+        details: `${session.name} changed PT plan for ${member?.fullName || "Member"} from ${oldPlanName} to ${input.planName} (Total: ₹${newTotal.toLocaleString()}, Collected: ₹${collectNow.toLocaleString()}, Due: ₹${newDue.toLocaleString()})`,
+        metadata: {
+          memberId: input.memberId,
+          ptId: pt.id,
+          oldPlanName,
+          newPlanName: input.planName,
+          totalAmount: newTotal,
+          collectNow,
+          newDue,
+        },
+      });
+    }
+
+    try {
+      revalidatePath(`/portal/members/${input.memberId}`);
+      revalidatePath(`/portal/members/${input.memberId}/edit`);
+      revalidateTag("members");
+      revalidatePath("/portal/members");
+      revalidatePath("/portal/payments");
+      revalidatePath("/portal/reports");
+      revalidatePath("/portal");
+    } catch {
+      // Ignore revalidation outside request context
+    }
+
+    return { success: true, pt, payment };
+  } catch (error: any) {
+    console.error("Change PT plan error:", error);
+    return { success: false, error: error.message || "Failed to change PT plan" };
+  }
+}
