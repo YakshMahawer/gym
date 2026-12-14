@@ -2158,14 +2158,14 @@ class SandboxStore {
     const data = this.load();
     const member = data.members.find((m) => m.id === input.memberId || m.memberId === input.memberId);
     if (!member) {
-      return { success: false, error: "Member not found in sandbox" };
+      return { success: false as const, error: "Member not found in sandbox" };
     }
 
     const pt = data.ptSubscriptions.find(
       (p) => p.id === input.ptId && p.memberId === member.id
     );
     if (!pt) {
-      return { success: false, error: "PT record not found in sandbox" };
+      return { success: false as const, error: "PT record not found in sandbox" };
     }
 
     const now = new Date();
@@ -2219,7 +2219,7 @@ class SandboxStore {
     }
 
     this.save();
-    return { success: true, pt, payment };
+    return { success: true as const, pt, payment };
   }
 
   public updatePTSessions(ptId: string, completedSessions: number) {

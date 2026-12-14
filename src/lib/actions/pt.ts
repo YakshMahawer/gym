@@ -237,7 +237,7 @@ export async function changeMemberPTPlan(input: ChangeMemberPTInput): Promise<
     );
     const sessions = input.totalSessions ? Number(input.totalSessions) : existingPT.totalSessions;
     const nextStatus: PTStatus =
-      sessions && existingPT.completedSessions >= sessions ? "COMPLETED" : "ACTIVE";
+      sessions && (existingPT.completedSessions || 0) >= sessions ? "COMPLETED" : "ACTIVE";
 
     const pt = await prisma.memberPT.update({
       where: { id: existingPT.id },
