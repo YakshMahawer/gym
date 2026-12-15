@@ -777,6 +777,12 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
                                   onClick={() =>
                                     setDeletingPayment({
                                       ...pm,
+                                      subscription: pm.subscriptionId
+                                        ? member.subscriptions?.find((s: any) => s.id === pm.subscriptionId) || null
+                                        : null,
+                                      ptSubscription: pm.ptId
+                                        ? member.ptSubscriptions?.find((pt: any) => pt.id === pm.ptId) || null
+                                        : null,
                                       member: {
                                         fullName: member.fullName,
                                         memberId: member.memberId,
@@ -901,6 +907,12 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
                                       onClick={() =>
                                         setDeletingPayment({
                                           ...pm,
+                                          subscription: pm.subscriptionId
+                                            ? member.subscriptions?.find((s: any) => s.id === pm.subscriptionId) || null
+                                            : null,
+                                          ptSubscription: pm.ptId
+                                            ? member.ptSubscriptions?.find((pt: any) => pt.id === pm.ptId) || null
+                                            : null,
                                           member: {
                                             fullName: member.fullName,
                                             memberId: member.memberId,

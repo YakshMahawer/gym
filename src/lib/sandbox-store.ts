@@ -1378,7 +1378,7 @@ class SandboxStore {
     return { success: true, payment: newPayment };
   }
 
-  public deletePayment(id: string) {
+  public deletePayment(id: string, options?: { deletePlan?: boolean }) {
     const data = this.load();
     const idx = data.payments.findIndex((p) => p.id === id);
     if (idx === -1) {
@@ -1387,21 +1387,64 @@ class SandboxStore {
 
     const payment = data.payments[idx];
     const amount = payment.amount;
+    const deletePlan = Boolean(options?.deletePlan);
 
-    // Revert subscription dues
-    if (payment.subscriptionId) {
-      const sub = data.subscriptions.find((s) => s.id === payment.subscriptionId);
-      if (sub) {
-        sub.paidAmount = Math.max(0, sub.paidAmount - amount);
-        sub.dueAmount = Math.max(0, sub.totalAmount - sub.paidAmount);
+    if (deletePlan) {
+      if (payment.subscriptionId) {
+        const hasOther = data.payments.some(
+          (p) => p.subscriptionId === payment.subscriptionId && p.id !== id
+        );
+        if (hasOther) {
+          return {
+            success: false,
+            error: "Cannot delete this plan because other receipt(s) are linked to it. Delete other linked receipt(s) first.",
+          };
+        }
+        data.subscriptions = data.subscriptions.filter((s) => s.id !== payment.subscriptionId);
+
+        const member = data.members.find((m) => m.id === payment.memberId);
+        if (member) {
+          const remaining = data.subscriptions.filter((s) => s.memberId === member.id);
+          const now = new Date();
+          const hasActive = remaining.some(
+            (s) => s.status === "ACTIVE" && new Date(s.endDate) >= now
+          );
+          member.membershipStatus = hasActive
+            ? "ACTIVE"
+            : remaining.length > 0
+            ? "EXPIRED"
+            : "INACTIVE";
+        }
       }
-    }
 
-    if (payment.ptId) {
-      const pt = data.ptSubscriptions.find((pt) => pt.id === payment.ptId);
-      if (pt) {
-        pt.paidAmount = Math.max(0, pt.paidAmount - amount);
-        pt.dueAmount = Math.max(0, pt.totalAmount - pt.paidAmount);
+      if (payment.ptId) {
+        const hasOther = data.payments.some(
+          (p) => p.ptId === payment.ptId && p.id !== id
+        );
+        if (hasOther) {
+          return {
+            success: false,
+            error: "Cannot delete this PT plan because other receipt(s) are linked to it. Delete other linked receipt(s) first.",
+          };
+        }
+        data.ptSubscriptions = data.ptSubscriptions.filter((pt) => pt.id !== payment.ptId);
+      }
+    } else {
+      // Revert subscription dues
+      if (payment.subscriptionId) {
+        const sub = data.subscriptions.find((s) => s.id === payment.subscriptionId);
+        if (sub) {
+          sub.paidAmount = Math.max(0, sub.paidAmount - amount);
+          sub.dueAmount = Math.max(0, sub.totalAmount - sub.paidAmount);
+        }
+      }
+
+      if (payment.ptId) {
+        const pt = data.ptSubscriptions.find((pt) => pt.id === payment.ptId);
+        if (pt) {
+          pt.paidAmount = Math.max(0, pt.paidAmount - amount);
+          pt.dueAmount = Math.max(0, pt.totalAmount - pt.paidAmount);
+        }
       }
     }
 

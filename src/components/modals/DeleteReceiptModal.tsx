@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { AlertTriangle, Trash2, X, Loader2 } from "lucide-react";
 import { deletePayment } from "@/lib/actions/payments";
 import { formatINR, formatDateTime } from "@/lib/utils";
+import { useAuth } from "@/components/providers/AuthProvider";
 
 interface DeleteReceiptModalProps {
   isOpen: boolean;
@@ -15,6 +16,10 @@ interface DeleteReceiptModalProps {
     amount: number;
     paymentDate?: string | Date;
     paymentMethod?: string;
+    subscriptionId?: string | null;
+    ptId?: string | null;
+    subscription?: { planName?: string | null } | null;
+    ptSubscription?: { planName?: string | null } | null;
     member?: {
       fullName: string;
       memberId: string;
@@ -28,16 +33,29 @@ export function DeleteReceiptModal({
   onSuccess,
   payment,
 }: DeleteReceiptModalProps) {
+  const { isAdmin, isSuperUser } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deletePlan, setDeletePlan] = useState(false);
+
+  useEffect(() => {
+    setDeletePlan(false);
+    setError(null);
+  }, [isOpen, payment?.id]);
 
   if (!isOpen || !payment) return null;
+
+  const canDeletePlan = (isAdmin || isSuperUser) && Boolean(payment.subscriptionId || payment.ptId);
+  const linkedPlanName =
+    payment.subscription?.planName ||
+    payment.ptSubscription?.planName ||
+    (payment.ptId ? "Personal Training Plan" : "Membership Plan");
 
   const handleDelete = async () => {
     setLoading(true);
     setError(null);
 
-    const res = await deletePayment(payment.id);
+    const res = await deletePayment(payment.id, { deletePlan: canDeletePlan && deletePlan });
     setLoading(false);
 
     if (res.success) {
@@ -80,7 +98,9 @@ export function DeleteReceiptModal({
           )}
 
           <p className="text-slate-700 dark:text-slate-200 font-medium">
-            Are you sure you want to delete this receipt? If this payment was added by mistake, deleting it will restore any pending due balance on the member&apos;s account.
+            {canDeletePlan && deletePlan
+              ? "This will permanently delete the receipt and remove the assigned plan, restoring the member to their previous plan state."
+              : "Are you sure you want to delete this receipt? If this payment was added by mistake, deleting it will restore any pending due balance on the member's account."}
           </p>
 
           <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200/80 dark:border-slate-700/60 space-y-2">
@@ -111,6 +131,25 @@ export function DeleteReceiptModal({
               </div>
             )}
           </div>
+
+          {canDeletePlan && (
+            <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={deletePlan}
+                onChange={(e) => setDeletePlan(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+              />
+              <div className="space-y-0.5">
+                <div className="font-semibold text-slate-800 dark:text-slate-100">
+                  Also delete assigned plan ({linkedPlanName})
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Tick this if the plan was assigned by mistake — removes the plan instead of keeping it as pending due.
+                </p>
+              </div>
+            </label>
+          )}
 
           <p className="text-[11px] text-slate-400 italic">
             Note: This action is permanent and cannot be undone.

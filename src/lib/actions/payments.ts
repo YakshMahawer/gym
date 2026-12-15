@@ -359,16 +359,24 @@ export async function addPayment(input: AddPaymentInput) {
   }
 }
 
-export async function deletePayment(paymentId: string) {
+export async function deletePayment(
+  paymentId: string,
+  options?: { deletePlan?: boolean }
+) {
   try {
     const session = await getSessionUser();
     if (session?.username === "developer") {
       const { sandboxStore } = await import("@/lib/sandbox-store");
-      return sandboxStore.deletePayment(paymentId);
+      return sandboxStore.deletePayment(paymentId, options);
     }
 
-    if (session?.role === "FRONTDESK") {
+    if (!session || session.role === "FRONTDESK") {
       return { success: false, error: "Front Desk staff are not authorized to delete payment receipts." };
+    }
+
+    const deletePlan = Boolean(options?.deletePlan);
+    if (deletePlan && session.role !== "ADMIN" && session.role !== "SUPERUSER") {
+      return { success: false, error: "Only Admin or Super Admin can delete an assigned plan." };
     }
 
     const payment = await prisma.payment.findUnique({
@@ -385,37 +393,101 @@ export async function deletePayment(paymentId: string) {
 
     const memberId = payment.memberId;
     const amount = payment.amount;
+    let deletedPlanLabel: string | null = null;
 
-    // 1. If linked to a main membership subscription, revert paid and due amounts
-    if (payment.subscriptionId && payment.subscription) {
-      const newPaid = Math.max(0, payment.subscription.paidAmount - amount);
-      const newDue = Math.max(0, payment.subscription.totalAmount - newPaid);
-      await prisma.memberSubscription.update({
-        where: { id: payment.subscriptionId },
-        data: {
-          paidAmount: newPaid,
-          dueAmount: newDue,
-        },
+    if (deletePlan) {
+      // Guard against silently leaving other receipts linked to the same plan
+      if (payment.subscriptionId && payment.subscription) {
+        const otherSubPayments = await prisma.payment.count({
+          where: { subscriptionId: payment.subscriptionId, id: { not: paymentId } },
+        });
+        if (otherSubPayments > 0) {
+          return {
+            success: false,
+            error: "Cannot delete this plan because other receipt(s) are linked to it. Delete other linked receipt(s) first.",
+          };
+        }
+      }
+
+      if (payment.ptId && payment.ptSubscription) {
+        const otherPtPayments = await prisma.payment.count({
+          where: { ptId: payment.ptId, id: { not: paymentId } },
+        });
+        if (otherPtPayments > 0) {
+          return {
+            success: false,
+            error: "Cannot delete this PT plan because other receipt(s) are linked to it. Delete other linked receipt(s) first.",
+          };
+        }
+      }
+
+      await prisma.payment.delete({ where: { id: paymentId } });
+
+      if (payment.subscriptionId && payment.subscription) {
+        deletedPlanLabel = payment.subscription.planName;
+        await prisma.memberSubscription.delete({
+          where: { id: payment.subscriptionId },
+        });
+
+        if (memberId) {
+          const remainingSubs = await prisma.memberSubscription.findMany({
+            where: { memberId },
+            orderBy: { createdAt: "desc" },
+          });
+          const now = new Date();
+          const hasActive = remainingSubs.some(
+            (s) => s.status === "ACTIVE" && new Date(s.endDate) >= now
+          );
+          const nextStatus = hasActive
+            ? "ACTIVE"
+            : remainingSubs.length > 0
+            ? "EXPIRED"
+            : "INACTIVE";
+          await prisma.member.update({
+            where: { id: memberId },
+            data: { membershipStatus: nextStatus },
+          });
+        }
+      }
+
+      if (payment.ptId && payment.ptSubscription) {
+        deletedPlanLabel = payment.ptSubscription.planName;
+        await prisma.memberPT.delete({
+          where: { id: payment.ptId },
+        });
+      }
+    } else {
+      // 1. If linked to a main membership subscription, revert paid and due amounts
+      if (payment.subscriptionId && payment.subscription) {
+        const newPaid = Math.max(0, payment.subscription.paidAmount - amount);
+        const newDue = Math.max(0, payment.subscription.totalAmount - newPaid);
+        await prisma.memberSubscription.update({
+          where: { id: payment.subscriptionId },
+          data: {
+            paidAmount: newPaid,
+            dueAmount: newDue,
+          },
+        });
+      }
+
+      // 2. If linked to a PT subscription, revert paid and due amounts
+      if (payment.ptId && payment.ptSubscription) {
+        const newPaid = Math.max(0, payment.ptSubscription.paidAmount - amount);
+        const newDue = Math.max(0, payment.ptSubscription.totalAmount - newPaid);
+        await prisma.memberPT.update({
+          where: { id: payment.ptId },
+          data: {
+            paidAmount: newPaid,
+            dueAmount: newDue,
+          },
+        });
+      }
+
+      // 3. Delete the payment record
+      await prisma.payment.delete({
+        where: { id: paymentId },
       });
     }
-
-    // 2. If linked to a PT subscription, revert paid and due amounts
-    if (payment.ptId && payment.ptSubscription) {
-      const newPaid = Math.max(0, payment.ptSubscription.paidAmount - amount);
-      const newDue = Math.max(0, payment.ptSubscription.totalAmount - newPaid);
-      await prisma.memberPT.update({
-        where: { id: payment.ptId },
-        data: {
-          paidAmount: newPaid,
-          dueAmount: newDue,
-        },
-      });
-    }
-
-    // 3. Delete the payment record
-    await prisma.payment.delete({
-      where: { id: paymentId },
-    });
 
     // Audit Log & Owner Alert: Receipt Changed
     if (session && session.role !== "SUPERUSER") {
@@ -426,9 +498,19 @@ export async function deletePayment(paymentId: string) {
         userId: session.id,
         action: "RECEIPT_DELETED",
         category: "RECEIPT_CHANGED",
-        title: `Receipt Changed: #${payment.receiptNo} Deleted`,
-        details: `${session.name} deleted Payment Receipt #${payment.receiptNo} of ₹${amount.toLocaleString()}`,
-        metadata: { paymentId, receiptNo: payment.receiptNo, amount, memberId },
+        title: deletedPlanLabel
+          ? `Receipt #${payment.receiptNo} & Plan Deleted`
+          : `Receipt Changed: #${payment.receiptNo} Deleted`,
+        details: deletedPlanLabel
+          ? `${session.name} deleted Payment Receipt #${payment.receiptNo} (₹${amount.toLocaleString()}) along with assigned plan "${deletedPlanLabel}"`
+          : `${session.name} deleted Payment Receipt #${payment.receiptNo} of ₹${amount.toLocaleString()}`,
+        metadata: {
+          paymentId,
+          receiptNo: payment.receiptNo,
+          amount,
+          memberId,
+          deletedPlanLabel,
+        },
       });
     }
 
