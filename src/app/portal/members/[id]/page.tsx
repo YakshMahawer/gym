@@ -14,7 +14,7 @@ interface MemberPageProps {
 export default async function MemberDetailPage({ params }: MemberPageProps) {
   const [member, plans] = await Promise.all([
     getMemberById(params.id),
-    getPlans(),
+    getPlans("GYM"),
   ]);
 
   if (!member) {

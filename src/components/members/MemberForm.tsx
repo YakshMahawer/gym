@@ -87,7 +87,7 @@ export function MemberForm({
   const initialPlanName = initialData?.subscriptions?.[0]?.planName || queryPlanName;
 
   const matchedPlan = initialPlanName
-    ? plans.find((p) => p.name.toLowerCase() === initialPlanName.toLowerCase())
+    ? gymPlans.find((p) => p.name.toLowerCase() === initialPlanName.toLowerCase())
     : undefined;
 
   const defaultCalculatedEndDate = matchedPlan
@@ -191,7 +191,7 @@ export function MemberForm({
       });
       return;
     }
-    const p = plans.find((item) => item.name === planName);
+    const p = gymPlans.find((item) => item.name === planName);
     if (!p) return;
     const start = formData.startDate ? new Date(formData.startDate) : new Date();
     const end = new Date(start.getTime() + p.durationInDays * 24 * 60 * 60 * 1000);
@@ -870,11 +870,10 @@ export function MemberForm({
                           </h3>
                           {activeSub && (
                             <span
-                              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                                isExistingOngoing
-                                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                  : "bg-slate-100 text-slate-600 border border-slate-200"
-                              }`}
+                              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${isExistingOngoing
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                : "bg-slate-100 text-slate-600 border border-slate-200"
+                                }`}
                             >
                               {isExistingOngoing ? `${daysLeftInActiveSub}d left` : "Expired"}
                             </span>
@@ -934,11 +933,10 @@ export function MemberForm({
                               <span>Personal Training (PT)</span>
                             </h3>
                             <span
-                              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                                new Date(latestPT.endDate) > new Date()
-                                  ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
-                                  : "bg-slate-100 text-slate-600 border border-slate-200"
-                              }`}
+                              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${new Date(latestPT.endDate) > new Date()
+                                ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                                : "bg-slate-100 text-slate-600 border border-slate-200"
+                                }`}
                             >
                               {new Date(latestPT.endDate) > new Date() ? "Active" : "Expired"}
                             </span>

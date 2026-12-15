@@ -113,10 +113,12 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
     ? new Date(activeSub.endDate).toISOString().split("T")[0]
     : new Date().toISOString().split("T")[0];
 
+  const gymPlans = plans.filter((p) => !p.category || p.category === "GYM");
+
   // Renewal Form state
-  const [selectedPlanId, setSelectedPlanId] = useState(plans[0]?.id || "");
+  const [selectedPlanId, setSelectedPlanId] = useState(gymPlans[0]?.id || "");
   const [renewalStartDate, setRenewalStartDate] = useState(defaultCalculatedStartDate);
-  const selectedPlan = plans.find((p) => p.id === selectedPlanId) || plans[0];
+  const selectedPlan = gymPlans.find((p) => p.id === selectedPlanId) || gymPlans[0];
   const [renewalTotal, setRenewalTotal] = useState(selectedPlan?.price || 5000);
   const [renewalPaid, setRenewalPaid] = useState(selectedPlan?.price || 5000);
   const [renewalMethod, setRenewalMethod] = useState<PaymentMethod>("UPI");
@@ -124,7 +126,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
 
   const handlePlanChange = (planId: string) => {
     setSelectedPlanId(planId);
-    const p = plans.find((item) => item.id === planId);
+    const p = gymPlans.find((item) => item.id === planId);
     if (p) {
       setRenewalTotal(p.price);
       setRenewalPaid(p.price);
@@ -1043,7 +1045,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
                   onChange={(e) => handlePlanChange(e.target.value)}
                   className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white font-medium"
                 >
-                  {plans.map((p) => (
+                  {gymPlans.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name} - ₹{p.price.toLocaleString("en-IN")} ({p.durationInDays} days)
                     </option>

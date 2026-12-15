@@ -35,6 +35,41 @@ interface MemberListClientProps {
   members: any[];
 }
 
+function getPlanFilterInfo(planName?: string | null): { key: string; label: string; sortMonths: number } | null {
+  const raw = (planName || "").trim();
+  if (!raw) return null;
+
+  let months: number | null = null;
+  const monthMatch = raw.match(/(\d+)\s*months?/i);
+  const yearMatch = raw.match(/(\d+)\s*years?/i);
+
+  if (monthMatch) {
+    months = parseInt(monthMatch[1], 10);
+  } else if (yearMatch) {
+    months = parseInt(yearMatch[1], 10) * 12;
+  } else if (/happy\s*hours/i.test(raw) || /annual/i.test(raw)) {
+    months = 12;
+  } else if (/half\s*year/i.test(raw)) {
+    months = 6;
+  } else if (/quarter/i.test(raw)) {
+    months = 3;
+  } else if (/monthly/i.test(raw)) {
+    months = 1;
+  }
+
+  if (months !== null && !isNaN(months) && months > 0) {
+    const label =
+      months === 12
+        ? "12 Months (1 Year)"
+        : months === 1
+        ? "1 Month"
+        : `${months} Months`;
+    return { key: `MONTHS:${months}`, label, sortMonths: months };
+  }
+
+  return { key: `NAME:${raw}`, label: raw, sortMonths: 99999 };
+}
+
 export function MemberListClient({ members }: MemberListClientProps) {
   const router = useRouter();
   const [expiryTargetMember, setExpiryTargetMember] = useState<any | null>(null);
@@ -72,17 +107,25 @@ export function MemberListClient({ members }: MemberListClientProps) {
 
   const now = useMemo(() => new Date(), [members]);
 
-  // Extract unique plans from member dataset
-  const uniquePlans = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          members
-            .flatMap((m) => m.subscriptions?.map((s: any) => s.planName) || [])
-            .filter(Boolean)
-        )
-      ).sort(),
-    [members]
+  // Extract normalized plan filter options (grouped cleanly by month duration)
+  const planFilterOptions = useMemo(() => {
+    const map = new Map<string, { key: string; label: string; sortMonths: number }>();
+    for (const m of members) {
+      const latestSub = m.subscriptions?.[0];
+      const info = getPlanFilterInfo(latestSub?.planName);
+      if (info && !map.has(info.key)) {
+        map.set(info.key, info);
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => {
+      if (a.sortMonths !== b.sortMonths) return a.sortMonths - b.sortMonths;
+      return a.label.localeCompare(b.label);
+    });
+  }, [members]);
+
+  const selectedPlanFilterLabel = useMemo(
+    () => planFilterOptions.find((opt) => opt.key === planFilter)?.label || planFilter,
+    [planFilterOptions, planFilter]
   );
 
   const filteredMembers = useMemo(
@@ -143,7 +186,7 @@ export function MemberListClient({ members }: MemberListClientProps) {
         const matchesPlan =
           planFilter === "ALL"
             ? true
-            : latestSub?.planName === planFilter;
+            : getPlanFilterInfo(latestSub?.planName)?.key === planFilter;
 
         const matchesDue =
           dueFilter === "ALL"
@@ -468,13 +511,16 @@ export function MemberListClient({ members }: MemberListClientProps) {
             </label>
             <select
               value={planFilter}
-              onChange={(e) => setPlanFilter(e.target.value)}
+              onChange={(e) => {
+                setPlanFilter(e.target.value);
+                setCurrentPage(1);
+              }}
               className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400/20 font-medium text-slate-800 truncate"
             >
               <option value="ALL">All Plans</option>
-              {uniquePlans.map((p) => (
-                <option key={p} value={p}>
-                  {p}
+              {planFilterOptions.map((opt) => (
+                <option key={opt.key} value={opt.key}>
+                  {opt.label}
                 </option>
               ))}
             </select>
@@ -560,8 +606,8 @@ export function MemberListClient({ members }: MemberListClientProps) {
 
             {planFilter !== "ALL" && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 text-slate-800 rounded-md text-[11px] font-medium border border-slate-200">
-                Plan: {planFilter}
-                <button onClick={() => setPlanFilter("ALL")} className="hover:text-rose-600">
+                Plan: {selectedPlanFilterLabel}
+                <button onClick={() => { setPlanFilter("ALL"); setCurrentPage(1); }} className="hover:text-rose-600">
                   <X className="w-3 h-3" />
                 </button>
               </span>

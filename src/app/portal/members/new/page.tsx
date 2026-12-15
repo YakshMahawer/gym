@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export default async function NewMemberPage() {
   const [plans, membersLookup, nextMemberId] = await Promise.all([
-    getPlans(),
+    getPlans("GYM"),
     getMembersLookup(),
     getNextMemberId(),
   ]);
