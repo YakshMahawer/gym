@@ -157,15 +157,24 @@ export async function getPayments(filters?: {
         },
       },
       orderBy: [
-        { receiptNo: "desc" },
+        { paymentDate: "desc" },
+        { createdAt: "desc" },
       ],
       take: filters?.limit || 200,
     });
 
-    // Natural sort by receipt number descending (highest sequence first)
-    payments.sort((a, b) =>
-      b.receiptNo.localeCompare(a.receiptNo, undefined, { numeric: true, sensitivity: "base" })
-    );
+    // Latest sequential receipts first; legacy OLD- receipts always sorted after current receipts
+    payments.sort((a, b) => {
+      const aOld = /^OLD-/i.test(a.receiptNo.trim());
+      const bOld = /^OLD-/i.test(b.receiptNo.trim());
+      if (aOld !== bOld) return aOld ? 1 : -1;
+      const numCmp = b.receiptNo.localeCompare(a.receiptNo, undefined, {
+        numeric: true,
+        sensitivity: "base",
+      });
+      if (numCmp !== 0) return numCmp;
+      return new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime();
+    });
 
     return payments;
   } catch (error) {
@@ -425,6 +434,13 @@ export async function deletePayment(
 
       if (payment.subscriptionId && payment.subscription) {
         deletedPlanLabel = payment.subscription.planName;
+        await prisma.scheduledWhatsAppMessage.updateMany({
+          where: {
+            subscriptionId: payment.subscriptionId,
+            status: "PENDING",
+          },
+          data: { status: "CANCELLED", error: "Assigned plan was deleted" },
+        });
         await prisma.memberSubscription.delete({
           where: { id: payment.subscriptionId },
         });

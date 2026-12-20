@@ -567,6 +567,16 @@ export async function createMember(input: CreateMemberInput) {
         },
       });
 
+      const { scheduleAutoMembershipExtensionOffer } = await import("@/lib/actions/whatsapp-automation");
+      await scheduleAutoMembershipExtensionOffer({
+        memberId: member.id,
+        subscriptionId: subscription.id,
+        planId: input.planId || null,
+        planName: input.planName!,
+        startDate,
+        endDate,
+      });
+
       if (paidAmount > 0) {
         const receiptNo = input.receiptNo?.trim() || (await getNextSequentialReceiptNo(new Date()));
         await prisma.payment.create({
@@ -823,6 +833,16 @@ export async function renewSubscription(data: {
       },
     });
 
+    const { scheduleAutoMembershipExtensionOffer } = await import("@/lib/actions/whatsapp-automation");
+    await scheduleAutoMembershipExtensionOffer({
+      memberId: data.memberId,
+      subscriptionId: subscription.id,
+      planId: data.planId || null,
+      planName: data.planName,
+      startDate: subscription.startDate,
+      endDate: subscription.endDate,
+    });
+
     await prisma.member.update({
       where: { id: data.memberId },
       data: { membershipStatus: "ACTIVE" },
@@ -930,6 +950,16 @@ export async function changeMembershipPlan(data: {
       data: { membershipStatus: "ACTIVE" },
     });
 
+    const { scheduleAutoMembershipExtensionOffer } = await import("@/lib/actions/whatsapp-automation");
+    await scheduleAutoMembershipExtensionOffer({
+      memberId: data.memberId,
+      subscriptionId: subscription.id,
+      planId: data.planId || null,
+      planName: data.planName,
+      startDate: subscription.startDate,
+      endDate: subscription.endDate,
+    });
+
     let payment = null;
     if (collectNow > 0) {
       const receiptNo = data.receiptNo?.trim() || (await getNextSequentialReceiptNo(new Date()));
@@ -994,5 +1024,42 @@ export async function changeMembershipPlan(data: {
   } catch (error: any) {
     console.error("Change membership plan error:", error);
     return { success: false, error: error.message || "Failed to change membership plan" };
+  }
+}
+
+export async function updateMemberPhoto(memberId: string, photoUrl: string | null) {
+  try {
+    const session = await getSessionUser();
+    if (!session) {
+      return { success: false as const, error: "Unauthorized" };
+    }
+
+    if (session.username === "developer") {
+      const { sandboxStore } = await import("@/lib/sandbox-store");
+      return sandboxStore.updateMemberPhoto(memberId, photoUrl);
+    }
+
+    const normalized = photoUrl?.trim() || null;
+    if (normalized) {
+      if (!normalized.startsWith("data:image/")) {
+        return { success: false as const, error: "Invalid photo format." };
+      }
+      if (normalized.length > 900000) {
+        return { success: false as const, error: "Photo is too large. Please pick a smaller image." };
+      }
+    }
+
+    const updated = await prisma.member.update({
+      where: { id: memberId },
+      data: { photoUrl: normalized },
+      select: { id: true, photoUrl: true },
+    });
+
+    revalidatePath(`/portal/members/${memberId}`);
+    revalidateTag("members");
+    return { success: true as const, photoUrl: updated.photoUrl };
+  } catch (error: any) {
+    console.error("Update member photo error:", error);
+    return { success: false as const, error: error.message || "Failed to save member photo" };
   }
 }

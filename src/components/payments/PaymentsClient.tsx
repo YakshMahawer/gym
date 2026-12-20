@@ -184,11 +184,25 @@ export function PaymentsClient({ payments, dueSubscriptions, allMembers, otherPl
   });
 
   const sortedPayments = [...filteredPayments].sort((a, b) => {
+    const aOld = /^OLD-/i.test(a.receiptNo.trim());
+    const bOld = /^OLD-/i.test(b.receiptNo.trim());
     if (sortOrder === "REC_DESC") {
-      return b.receiptNo.localeCompare(a.receiptNo, undefined, { numeric: true, sensitivity: "base" });
+      if (aOld !== bOld) return aOld ? 1 : -1;
+      const numCmp = b.receiptNo.localeCompare(a.receiptNo, undefined, {
+        numeric: true,
+        sensitivity: "base",
+      });
+      if (numCmp !== 0) return numCmp;
+      return new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime();
     }
     if (sortOrder === "REC_ASC") {
-      return a.receiptNo.localeCompare(b.receiptNo, undefined, { numeric: true, sensitivity: "base" });
+      if (aOld !== bOld) return aOld ? -1 : 1;
+      const numCmp = a.receiptNo.localeCompare(b.receiptNo, undefined, {
+        numeric: true,
+        sensitivity: "base",
+      });
+      if (numCmp !== 0) return numCmp;
+      return new Date(a.paymentDate).getTime() - new Date(b.paymentDate).getTime();
     }
     if (sortOrder === "AMOUNT_DESC") {
       return b.amount - a.amount;

@@ -53,6 +53,7 @@ model Member {
   fullName         String
   email            String?
   phone            String
+  photoUrl         String?
   gender           String?          @default("Male")
   dob              DateTime?
   address          String?

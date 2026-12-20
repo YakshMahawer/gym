@@ -27,6 +27,10 @@ import {
   MessageSquare,
   Gift,
   Clock,
+  Camera,
+  User,
+  Check,
+  X,
 } from "lucide-react";
 import { formatINR, formatDate, formatDateTime, calculateDaysRemaining } from "@/lib/utils";
 import { AddPaymentModal } from "@/components/modals/AddPaymentModal";
@@ -37,7 +41,7 @@ import { EditPaymentDateModal } from "@/components/modals/EditPaymentDateModal";
 import { SendExpiryWhatsAppModal } from "@/components/modals/SendExpiryWhatsAppModal";
 import { SendExtensionWhatsAppModal } from "@/components/modals/SendExtensionWhatsAppModal";
 import { SendPaymentDueWhatsAppModal } from "@/components/modals/SendPaymentDueWhatsAppModal";
-import { renewSubscription, deleteMember } from "@/lib/actions/members";
+import { renewSubscription, deleteMember, updateMemberPhoto } from "@/lib/actions/members";
 import { updatePTSessions } from "@/lib/actions/pt";
 import { sendReceiptWhatsAppAction } from "@/lib/actions/whatsapp-automation";
 import { PaymentMethod } from "@prisma/client";
@@ -65,6 +69,145 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
   const [editingPayment, setEditingPayment] = useState<any | null>(null);
   const [deletingPayment, setDeletingPayment] = useState<any | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  // Member Profile Square DP state
+  const photoInputRef = React.useRef<HTMLInputElement | null>(null);
+  const [savedPhotoUrl, setSavedPhotoUrl] = useState<string | null>(member.photoUrl || null);
+  const [pendingPhotoUrl, setPendingPhotoUrl] = useState<string | null>(null);
+  const [savingPhoto, setSavingPhoto] = useState(false);
+
+  const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 320;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        // Center-crop to square
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+        setPendingPhotoUrl(dataUrl);
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSavePhoto = async () => {
+    if (!pendingPhotoUrl) return;
+    setSavingPhoto(true);
+    const res = await updateMemberPhoto(member.id, pendingPhotoUrl);
+    setSavingPhoto(false);
+    if (res.success) {
+      setSavedPhotoUrl(res.photoUrl || pendingPhotoUrl);
+      setPendingPhotoUrl(null);
+      router.refresh();
+    } else {
+      alert(res.error || "Failed to save member photo.");
+    }
+  };
+
+  const handleRemovePhoto = async () => {
+    if (!confirm("Remove profile photo for this member?")) return;
+    setSavingPhoto(true);
+    const res = await updateMemberPhoto(member.id, null);
+    setSavingPhoto(false);
+    if (res.success) {
+      setSavedPhotoUrl(null);
+      setPendingPhotoUrl(null);
+      router.refresh();
+    } else {
+      alert(res.error || "Failed to remove member photo.");
+    }
+  };
+
+  const displayedPhotoUrl = pendingPhotoUrl ?? savedPhotoUrl;
+
+  const renderMemberIdentityWithPhoto = () => (
+    <div className="flex items-start gap-3.5">
+      <div className="shrink-0">
+        <div className="w-20 h-20 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center">
+          {displayedPhotoUrl ? (
+            <img
+              src={displayedPhotoUrl}
+              alt={member.fullName}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div className="flex flex-col items-center justify-center text-slate-400">
+              <User className="w-6 h-6" />
+              <span className="text-[10px] mt-0.5">No Photo</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <h3 className="text-base font-bold text-slate-900 truncate">{member.fullName}</h3>
+        <p className="text-xs text-slate-400 mt-0.5">{member.phone}</p>
+
+        <div className="flex items-center gap-1.5 flex-wrap mt-2">
+          {pendingPhotoUrl ? (
+            <>
+              <button
+                type="button"
+                onClick={handleSavePhoto}
+                disabled={savingPhoto}
+                className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-[11px] font-semibold inline-flex items-center gap-1 transition disabled:opacity-50"
+              >
+                <Check className="w-3 h-3" />
+                <span>{savingPhoto ? "Saving..." : "Save Photo"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPendingPhotoUrl(null)}
+                disabled={savingPhoto}
+                className="px-2 py-1 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-md text-[11px] font-medium inline-flex items-center gap-1 transition"
+              >
+                <X className="w-3 h-3" />
+                <span>Cancel</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => photoInputRef.current?.click()}
+                disabled={savingPhoto}
+                className="px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-md text-[11px] font-semibold inline-flex items-center gap-1 transition"
+              >
+                <Camera className="w-3 h-3 text-slate-500" />
+                <span>{savedPhotoUrl ? "Change Photo" : "Add Photo"}</span>
+              </button>
+              {savedPhotoUrl && (
+                <button
+                  type="button"
+                  onClick={handleRemovePhoto}
+                  disabled={savingPhoto}
+                  className="px-2 py-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md text-[11px] font-medium transition"
+                >
+                  Remove
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 
   const handleSendWhatsAppReceipt = async (paymentId: string) => {
     setSendingWaPaymentId(paymentId);
@@ -115,10 +258,20 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
 
   const gymPlans = plans.filter((p) => !p.category || p.category === "GYM");
 
+  const calculateEndDateStr = (startStr: string, durationDays: number) => {
+    const start = new Date(startStr);
+    if (isNaN(start.getTime())) return startStr;
+    const end = new Date(start.getTime() + durationDays * 24 * 60 * 60 * 1000);
+    return end.toISOString().split("T")[0];
+  };
+
   // Renewal Form state
   const [selectedPlanId, setSelectedPlanId] = useState(gymPlans[0]?.id || "");
   const [renewalStartDate, setRenewalStartDate] = useState(defaultCalculatedStartDate);
   const selectedPlan = gymPlans.find((p) => p.id === selectedPlanId) || gymPlans[0];
+  const [renewalEndDate, setRenewalEndDate] = useState(
+    calculateEndDateStr(defaultCalculatedStartDate, selectedPlan?.durationInDays || 30)
+  );
   const [renewalTotal, setRenewalTotal] = useState(selectedPlan?.price || 5000);
   const [renewalPaid, setRenewalPaid] = useState(selectedPlan?.price || 5000);
   const [renewalMethod, setRenewalMethod] = useState<PaymentMethod>("UPI");
@@ -130,32 +283,31 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
     if (p) {
       setRenewalTotal(p.price);
       setRenewalPaid(p.price);
+      setRenewalEndDate(calculateEndDateStr(renewalStartDate, p.durationInDays || 30));
     }
   };
 
   const handleOpenRenewal = () => {
-    setRenewalStartDate(
-      isOngoing
-        ? new Date(activeSub.endDate).toISOString().split("T")[0]
-        : new Date().toISOString().split("T")[0]
-    );
+    const startStr = isOngoing
+      ? new Date(activeSub.endDate).toISOString().split("T")[0]
+      : new Date().toISOString().split("T")[0];
+    setRenewalStartDate(startStr);
+    setRenewalEndDate(calculateEndDateStr(startStr, selectedPlan?.durationInDays || 30));
     setRenewalModalOpen(true);
   };
 
   const handleRenew = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedPlan) return;
+    if (!selectedPlan || !renewalStartDate || !renewalEndDate) return;
 
     setRenewalLoading(true);
-    const start = new Date(renewalStartDate);
-    const end = new Date(start.getTime() + selectedPlan.durationInDays * 24 * 60 * 60 * 1000);
 
     const res = await renewSubscription({
       memberId: member.id,
       planId: selectedPlan.id,
       planName: selectedPlan.name,
-      startDate: start.toISOString().split("T")[0],
-      endDate: end.toISOString().split("T")[0],
+      startDate: renewalStartDate,
+      endDate: renewalEndDate,
       totalAmount: renewalTotal,
       paidAmount: renewalPaid,
       paymentMethod: renewalMethod,
@@ -370,15 +522,16 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
                 <span className="font-mono font-bold text-slate-800">#{member.memberId}</span>
               </div>
 
-              <div>
-                <h3 className="text-base font-bold text-slate-900">{member.fullName}</h3>
-                <p className="text-xs text-slate-400 mt-0.5">{member.phone}</p>
-              </div>
+              {renderMemberIdentityWithPhoto()}
 
               <div className="p-3 bg-slate-50 rounded-lg space-y-2 text-xs">
                 <div className="flex justify-between">
                   <span className="text-slate-500">Plan:</span>
                   <span className="font-semibold text-slate-900">{activeSub.planName}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Start Date:</span>
+                  <span className="font-medium text-slate-800">{formatDate(activeSub.startDate)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Expires:</span>
@@ -411,10 +564,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
                 <span className="font-mono font-bold text-slate-800">#{member.memberId}</span>
               </div>
 
-              <div>
-                <h3 className="text-base font-bold text-slate-900">{member.fullName}</h3>
-                <p className="text-xs text-slate-400 mt-0.5">{member.phone}</p>
-              </div>
+              {renderMemberIdentityWithPhoto()}
 
               <div className="p-3.5 bg-amber-50/60 rounded-xl border border-amber-200/80 space-y-2">
                 <div className="flex items-center gap-2 text-amber-900 font-bold text-xs">
@@ -1065,16 +1215,38 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
                 </select>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  {isOngoing ? "Renewal Start Date (From Expiry)" : "Start Date"}
-                </label>
-                <input
-                  type="date"
-                  value={renewalStartDate}
-                  onChange={(e) => setRenewalStartDate(e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg"
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {isOngoing ? "Renewal Start (From Expiry)" : "Start Date"}
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={renewalStartDate}
+                    onChange={(e) => {
+                      const nextStart = e.target.value;
+                      setRenewalStartDate(nextStart);
+                      setRenewalEndDate(
+                        calculateEndDateStr(nextStart, selectedPlan?.durationInDays || 30)
+                      );
+                    }}
+                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Expiry Date
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={renewalEndDate}
+                    onChange={(e) => setRenewalEndDate(e.target.value)}
+                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -1246,6 +1418,14 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
           onSuccess={() => router.refresh()}
         />
       )}
+      {/* Hidden Photo Input for Member Profile DP */}
+      <input
+        ref={photoInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handlePhotoFileChange}
+        className="hidden"
+      />
     </div>
   );
 }

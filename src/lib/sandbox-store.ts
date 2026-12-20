@@ -1077,6 +1077,19 @@ class SandboxStore {
     return { success: true, member: updated };
   }
 
+  public updateMemberPhoto(memberId: string, photoUrl: string | null) {
+    const data = this.load();
+    const idx = data.members.findIndex((m) => m.id === memberId || m.memberId === memberId);
+    if (idx === -1) {
+      return { success: false as const, error: "Member not found in sandbox" };
+    }
+
+    data.members[idx].photoUrl = photoUrl?.trim() || null;
+    data.members[idx].updatedAt = new Date().toISOString();
+    this.save();
+    return { success: true as const, photoUrl: data.members[idx].photoUrl as string | null };
+  }
+
   public renewSubscription(input: any) {
     const data = this.load();
     const member = data.members.find((m) => m.id === input.memberId);
@@ -1286,7 +1299,14 @@ class SandboxStore {
       list = list.filter((p) => p.paymentType === filters.type);
     }
 
-    list.sort((a, b) => b.receiptNo.localeCompare(a.receiptNo, undefined, { numeric: true, sensitivity: "base" }));
+    list.sort((a, b) => {
+      const aOld = /^OLD-/i.test(a.receiptNo.trim());
+      const bOld = /^OLD-/i.test(b.receiptNo.trim());
+      if (aOld !== bOld) return aOld ? 1 : -1;
+      const numCmp = b.receiptNo.localeCompare(a.receiptNo, undefined, { numeric: true, sensitivity: "base" });
+      if (numCmp !== 0) return numCmp;
+      return new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime();
+    });
 
     return filters?.limit ? list.slice(0, filters.limit) : list;
   }

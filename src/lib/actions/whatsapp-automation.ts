@@ -1053,6 +1053,164 @@ export async function sendMembershipExtensionWhatsAppAction(data: {
 }
 
 /**
+ * Checks if a gym membership subscription is eligible for the automatic 12-day extension offer.
+ * Strictly Membership plans only (no PT / Other) and excludes any 1-year (or longer) plans.
+ */
+function isEligibleForAutoExtensionOffer(params: {
+  planName?: string | null;
+  category?: string | null;
+  durationInDays?: number | null;
+  startDate?: Date | string | null;
+  endDate?: Date | string | null;
+}): boolean {
+  if (params.category === "PT" || params.category === "OTHER") return false;
+  const name = (params.planName || "").trim();
+  if (/\bpt\b|\bpersonal\s*training\b/i.test(name)) return false;
+
+  if (params.durationInDays != null && params.durationInDays >= 330) return false;
+  if (
+    /\b(1\s*year|12\s*months?|13\s*months?|14\s*months?|15\s*months?|16\s*months?|24\s*months?|28\s*months?|36\s*months?|39\s*months?|60\s*months?|annual|happy\s*hours)\b/i.test(
+      name
+    )
+  ) {
+    return false;
+  }
+
+  if (params.startDate && params.endDate) {
+    const startMs = new Date(params.startDate).getTime();
+    const endMs = new Date(params.endDate).getTime();
+    if (!isNaN(startMs) && !isNaN(endMs)) {
+      const spanDays = (endMs - startMs) / (1000 * 60 * 60 * 24);
+      if (spanDays >= 330) return false;
+    }
+  }
+
+  return true;
+}
+
+/**
+ * Schedules an automated membership extension offer:
+ * - Fires 12 days after subscription startDate
+ * - Offer "extend your membership by" date = 15 days after startDate
+ * - Skips PT plans and any 1-year+ plans
+ */
+export async function scheduleAutoMembershipExtensionOffer(input: {
+  memberId: string;
+  subscriptionId: string;
+  planId?: string | null;
+  planName: string;
+  startDate: Date | string;
+  endDate: Date | string;
+}) {
+  try {
+    const member = await prisma.member.findUnique({
+      where: { id: input.memberId },
+      select: { id: true, fullName: true, firstName: true, phone: true },
+    });
+    if (!member || !member.phone) {
+      return { scheduled: false, reason: "Missing member phone" };
+    }
+
+    const phone = sanitizeWhatsAppPhone(member.phone);
+    if (!phone || phone.length < 10) {
+      return { scheduled: false, reason: "Invalid member phone" };
+    }
+
+    let planMeta: { category?: string | null; durationInDays?: number | null } | null = null;
+    if (input.planId) {
+      planMeta = await prisma.membershipPlan.findUnique({
+        where: { id: input.planId },
+        select: { category: true, durationInDays: true },
+      });
+    }
+
+    if (
+      !isEligibleForAutoExtensionOffer({
+        planName: input.planName,
+        category: planMeta?.category,
+        durationInDays: planMeta?.durationInDays,
+        startDate: input.startDate,
+        endDate: input.endDate,
+      })
+    ) {
+      await prisma.scheduledWhatsAppMessage.updateMany({
+        where: {
+          subscriptionId: input.subscriptionId,
+          templateName: "membership_extension_reminder",
+          status: "PENDING",
+          sentBy: "SYSTEM_AUTOMATION",
+        },
+        data: {
+          status: "CANCELLED",
+          error: "Plan excluded (PT or 1-year+ plan)",
+        },
+      });
+      return { scheduled: false, reason: "Plan excluded (PT or 1-year+ plan)" };
+    }
+
+    const start = new Date(input.startDate);
+    if (isNaN(start.getTime())) {
+      return { scheduled: false, reason: "Invalid start date" };
+    }
+
+    // 12 days after startDate at 09:00 AM IST (03:30 UTC) so daily afternoon cron picks it up on day 12
+    const sendDate = new Date(start);
+    sendDate.setUTCDate(sendDate.getUTCDate() + 12);
+    sendDate.setUTCHours(3, 30, 0, 0);
+
+    // "Extend your membership by" date = 15 days after startDate
+    const offerDate = new Date(start);
+    offerDate.setUTCDate(offerDate.getUTCDate() + 15);
+    offerDate.setUTCHours(0, 0, 0, 0);
+
+    const todayStart = new Date();
+    todayStart.setUTCHours(0, 0, 0, 0);
+    if (offerDate <= todayStart) {
+      return { scheduled: false, reason: "Extension offer window already passed" };
+    }
+
+    // Replace any older pending auto extension offer for this member
+    await prisma.scheduledWhatsAppMessage.updateMany({
+      where: {
+        memberId: member.id,
+        templateName: "membership_extension_reminder",
+        status: "PENDING",
+        sentBy: "SYSTEM_AUTOMATION",
+      },
+      data: { status: "CANCELLED" },
+    });
+
+    const firstName = getFirstName(member) || member.fullName.trim().split(" ")[0] || "Member";
+    const formattedOfferDate = formatDate(offerDate);
+
+    const scheduled = await prisma.scheduledWhatsAppMessage.create({
+      data: {
+        memberId: member.id,
+        subscriptionId: input.subscriptionId,
+        recipientName: member.fullName,
+        recipientPhone: phone,
+        templateName: "membership_extension_reminder",
+        variables: JSON.stringify([firstName, formattedOfferDate]),
+        offerDate,
+        scheduledFor: sendDate,
+        status: "PENDING",
+        sentBy: "SYSTEM_AUTOMATION",
+      },
+    });
+
+    return {
+      scheduled: true,
+      scheduledId: scheduled.id,
+      scheduledFor: sendDate,
+      offerDate,
+    };
+  } catch (err) {
+    console.warn("scheduleAutoMembershipExtensionOffer warning:", err);
+    return { scheduled: false };
+  }
+}
+
+/**
  * Live verification helper: ensures the member currently still has an unpaid due right before dispatching.
  */
 async function verifyLiveMemberPaymentDue(
@@ -1337,6 +1495,64 @@ export async function processDueScheduledWhatsAppMessages() {
           continue;
         }
         vars = [liveDueCheck.firstName];
+      }
+
+      // Live verification for automated 12-day extension offers
+      if (
+        item.templateName === "membership_extension_reminder" &&
+        item.sentBy === "SYSTEM_AUTOMATION"
+      ) {
+        const autoEnabled = await isWhatsAppAutomationEnabled();
+        if (!autoEnabled) {
+          continue;
+        }
+
+        if (item.subscriptionId) {
+          const linkedSub = await prisma.memberSubscription.findUnique({
+            where: { id: item.subscriptionId },
+            include: {
+              plan: { select: { category: true, durationInDays: true } },
+              member: {
+                select: {
+                  membershipStatus: true,
+                  subscriptions: {
+                    where: { status: "ACTIVE" },
+                    orderBy: { endDate: "desc" },
+                    take: 1,
+                  },
+                },
+              },
+            },
+          });
+
+          const stillEligible =
+            linkedSub &&
+            linkedSub.status === "ACTIVE" &&
+            linkedSub.member?.membershipStatus !== "INACTIVE" &&
+            isEligibleForAutoExtensionOffer({
+              planName: linkedSub.planName,
+              category: linkedSub.plan?.category,
+              durationInDays: linkedSub.plan?.durationInDays,
+              startDate: linkedSub.startDate,
+              endDate: linkedSub.endDate,
+            });
+
+          const hasUpgradedOrExtendedBeyond =
+            linkedSub?.member?.subscriptions?.[0] &&
+            linkedSub.member.subscriptions[0].id !== linkedSub.id &&
+            new Date(linkedSub.member.subscriptions[0].endDate) > new Date(linkedSub.endDate);
+
+          if (!stillEligible || hasUpgradedOrExtendedBeyond) {
+            await prisma.scheduledWhatsAppMessage.update({
+              where: { id: item.id },
+              data: {
+                status: "CANCELLED",
+                error: "Skipped: Plan removed, upgraded to 1-year+, or already extended.",
+              },
+            });
+            continue;
+          }
+        }
       }
 
       const res = await sendWhatsAppTemplate({
