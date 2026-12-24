@@ -75,6 +75,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
   const [savedPhotoUrl, setSavedPhotoUrl] = useState<string | null>(member.photoUrl || null);
   const [pendingPhotoUrl, setPendingPhotoUrl] = useState<string | null>(null);
   const [savingPhoto, setSavingPhoto] = useState(false);
+  const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
 
   const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -85,7 +86,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const size = 320;
+        const size = 600;
         const canvas = document.createElement("canvas");
         canvas.width = size;
         canvas.height = size;
@@ -98,7 +99,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
         const sy = (img.height - minSide) / 2;
         ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
 
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
         setPendingPhotoUrl(dataUrl);
       };
       img.src = String(reader.result || "");
@@ -139,20 +140,27 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
   const renderMemberIdentityWithPhoto = () => (
     <div className="flex items-start gap-3.5">
       <div className="shrink-0">
-        <div className="w-20 h-20 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center">
-          {displayedPhotoUrl ? (
+        {displayedPhotoUrl ? (
+          <button
+            type="button"
+            onClick={() => setPhotoPreviewOpen(true)}
+            className="w-20 h-20 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center cursor-pointer hover:opacity-90 transition focus:outline-none"
+            title="Click to view full photo"
+          >
             <img
               src={displayedPhotoUrl}
               alt={member.fullName}
               className="w-full h-full object-cover"
             />
-          ) : (
+          </button>
+        ) : (
+          <div className="w-20 h-20 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center">
             <div className="flex flex-col items-center justify-center text-slate-400">
               <User className="w-6 h-6" />
               <span className="text-[10px] mt-0.5">No Photo</span>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       <div className="min-w-0 flex-1">
@@ -1426,6 +1434,41 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
         onChange={handlePhotoFileChange}
         className="hidden"
       />
+
+      {/* Full-Size Photo Modal */}
+      {photoPreviewOpen && displayedPhotoUrl && (
+        <div
+          onClick={() => setPhotoPreviewOpen(false)}
+          className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden max-w-md w-full"
+          >
+            <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">{member.fullName}</h3>
+                <p className="text-[11px] font-mono text-slate-400">#{member.memberId}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPhotoPreviewOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition"
+                aria-label="Close photo preview"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-3 bg-slate-50 flex items-center justify-center">
+              <img
+                src={displayedPhotoUrl}
+                alt={member.fullName}
+                className="w-full max-h-[75vh] object-contain rounded-xl"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

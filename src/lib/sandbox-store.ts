@@ -29,7 +29,7 @@ function getInitialSeedData(): SandboxData {
   const d20DaysAgo = new Date(currentYear, currentMonth, todayDate - 20, 17, 0, 0);
   const d2MonthsAgo = new Date(currentYear, currentMonth - 2, 5, 9, 30, 0);
   const d4MonthsAgo = new Date(currentYear, currentMonth - 4, 1, 10, 0, 0);
-  
+
   // Future dates
   const dIn3Days = new Date(currentYear, currentMonth, todayDate + 3, 23, 59, 59);
   const dIn10Days = new Date(currentYear, currentMonth, todayDate + 10, 23, 59, 59);
@@ -802,7 +802,7 @@ class SandboxStore {
       const subs = data.subscriptions
         .filter((s) => s.memberId === m.id)
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-      
+
       const pts = data.ptSubscriptions
         .filter((pt) => pt.memberId === m.id)
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -1267,13 +1267,13 @@ class SandboxStore {
         updatedAt: new Date(p.updatedAt),
         member: member
           ? {
-              id: member.id,
-              memberId: member.memberId,
-              fullName: member.fullName,
-              phone: member.phone,
-              subscriptions: sub ? [sub] : [],
-              ptSubscriptions: pt ? [pt] : [],
-            }
+            id: member.id,
+            memberId: member.memberId,
+            fullName: member.fullName,
+            phone: member.phone,
+            subscriptions: sub ? [sub] : [],
+            ptSubscriptions: pt ? [pt] : [],
+          }
           : { id: p.memberId || "", memberId: p.guestName ? "Guest" : "-", fullName: p.guestName || "Walk-in / Guest", phone: "-" },
         subscription: sub,
         ptSubscription: pt,
@@ -1432,8 +1432,8 @@ class SandboxStore {
           member.membershipStatus = hasActive
             ? "ACTIVE"
             : remaining.length > 0
-            ? "EXPIRED"
-            : "INACTIVE";
+              ? "EXPIRED"
+              : "INACTIVE";
         }
       }
 
@@ -1544,12 +1544,12 @@ class SandboxStore {
         followUpDate: e.followUpDate ? new Date(e.followUpDate) : null,
         scheduledWhatsApp: match
           ? {
-              id: match.id,
-              status: match.status,
-              scheduledFor: match.scheduledFor,
-              sentAt: match.sentAt,
-              sentBy: match.sentBy,
-            }
+            id: match.id,
+            status: match.status,
+            scheduledFor: match.scheduledFor,
+            sentAt: match.sentAt,
+            sentBy: match.sentBy,
+          }
           : null,
       };
     });
@@ -1729,6 +1729,33 @@ class SandboxStore {
       (a, b) => a.endDate.getTime() - b.endDate.getTime()
     );
 
+    // Expired in Past 3 Months (only if latest sub is expired, latest expired first)
+    const threeMonthsAgo = subMonths(new Date(todayStart), 3).getTime();
+    const expiredMembers: Array<{
+      id: string;
+      planName: string;
+      endDate: Date;
+      member: { id: string; memberId: string; fullName: string; phone: string };
+    }> = [];
+
+    for (const m of data.members) {
+      const mSubs = data.subscriptions
+        .filter((s) => s.memberId === m.id && s.status !== "CANCELLED")
+        .sort((a, b) => new Date(b.endDate).getTime() - new Date(a.endDate).getTime());
+      const latest = mSubs[0];
+      if (!latest) continue;
+      const endMs = new Date(latest.endDate).getTime();
+      if (endMs < todayStart && endMs >= threeMonthsAgo) {
+        expiredMembers.push({
+          id: latest.id,
+          planName: latest.planName,
+          endDate: new Date(latest.endDate),
+          member: { id: m.id, memberId: m.memberId, fullName: m.fullName, phone: m.phone },
+        });
+      }
+    }
+    expiredMembers.sort((a, b) => b.endDate.getTime() - a.endDate.getTime());
+
     // Upcoming birthdays / anniversaries within 7 days
     const upcomingEvents: any[] = [];
     const currentYear = now.getFullYear();
@@ -1804,12 +1831,12 @@ class SandboxStore {
           followUpDate: e.followUpDate ? new Date(e.followUpDate) : null,
           scheduledWhatsApp: match
             ? {
-                id: match.id,
-                status: match.status,
-                scheduledFor: match.scheduledFor,
-                sentAt: match.sentAt,
-                sentBy: match.sentBy,
-              }
+              id: match.id,
+              status: match.status,
+              scheduledFor: match.scheduledFor,
+              sentAt: match.sentAt,
+              sentBy: match.sentBy,
+            }
             : null,
         };
       });
@@ -1837,6 +1864,7 @@ class SandboxStore {
       pendingFollowUps,
       recentMembers,
       expiringSoon,
+      expiredMembers,
       upcomingEvents,
     };
   }
@@ -1957,7 +1985,7 @@ class SandboxStore {
       const planName = pt
         ? `PT: ${pt.planName}${pt.trainerName ? ` (${pt.trainerName})` : ""}`
         : sub?.planName ||
-          (p.paymentType === "OTHER" && p.notes ? `Other: ${p.notes}` : p.paymentType);
+        (p.paymentType === "OTHER" && p.notes ? `Other: ${p.notes}` : p.paymentType);
 
       return {
         id: p.id,

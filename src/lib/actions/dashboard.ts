@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { addDays, endOfDay } from "date-fns";
+import { addDays, endOfDay, subMonths } from "date-fns";
 import { sanitizeWhatsAppPhone } from "@/lib/whatsapp";
 import { getSessionUser } from "@/lib/auth";
 
@@ -63,6 +63,7 @@ export async function getDashboardData() {
     recentMembers,
     expiringSubs,
     expiringPTs,
+    recentExpiredSubsRaw,
     allMembers,
   ] = await Promise.all([
     // 1. Enrolled Members (based on member enrollDate, not future/backdated plan startDate)
@@ -205,6 +206,31 @@ export async function getDashboardData() {
       orderBy: { endDate: "asc" },
     }),
 
+    // 7B. Expired in Past 3 Months (latest expired first)
+    prisma.memberSubscription.findMany({
+      where: {
+        status: { in: ["ACTIVE", "EXPIRED"] },
+        endDate: { gte: subMonths(todayStart, 3), lt: todayStart },
+      },
+      include: {
+        member: {
+          select: {
+            id: true,
+            memberId: true,
+            fullName: true,
+            phone: true,
+            subscriptions: {
+              where: { status: { in: ["ACTIVE", "EXPIRED"] } },
+              orderBy: { endDate: "desc" },
+              take: 1,
+              select: { id: true, endDate: true },
+            },
+          },
+        },
+      },
+      orderBy: { endDate: "desc" },
+    }),
+
     // 8. Birthday & Anniversary Candidates
     prisma.member.findMany({
       where: {
@@ -322,6 +348,28 @@ export async function getDashboardData() {
     })),
   ].sort((a, b) => new Date(a.endDate).getTime() - new Date(b.endDate).getTime());
 
+  const seenExpiredMemberIds = new Set<string>();
+  const expiredMembers = recentExpiredSubsRaw
+    .filter((s) => {
+      if (!s.member || seenExpiredMemberIds.has(s.member.id)) return false;
+      const latestSub = s.member.subscriptions?.[0];
+      if (!latestSub || latestSub.id !== s.id) return false;
+      if (new Date(latestSub.endDate) >= todayStart) return false;
+      seenExpiredMemberIds.add(s.member.id);
+      return true;
+    })
+    .map((s) => ({
+      id: s.id,
+      planName: s.planName,
+      endDate: s.endDate,
+      member: {
+        id: s.member.id,
+        memberId: s.member.memberId,
+        fullName: s.member.fullName,
+        phone: s.member.phone,
+      },
+    }));
+
   const totalOutstandingDue = (subDueAgg._sum.dueAmount || 0) + (ptDueAgg._sum.dueAmount || 0);
 
   return {
@@ -384,6 +432,7 @@ export async function getDashboardData() {
     })(),
     recentMembers,
     expiringSoon: combinedExpiringSoon,
+    expiredMembers,
     upcomingEvents,
   };
 }
