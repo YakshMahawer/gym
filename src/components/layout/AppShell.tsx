@@ -61,7 +61,7 @@ export function AppShell({ children }: AppShellProps) {
     try {
       localStorage.clear();
       sessionStorage.clear();
-    } catch {}
+    } catch { }
 
     // Navigate to server logout route which deletes httpOnly cookie and redirects to /login
     window.location.href = "/api/auth/logout";
@@ -118,33 +118,29 @@ export function AppShell({ children }: AppShellProps) {
       activePill: "bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-md shadow-indigo-500/30 font-bold",
       indicatorColor: "bg-white",
     },
-    ...(isAdmin || isSuperUser
-      ? [
-          {
-            label: "Settings",
-            href: "/portal/settings",
-            icon: Settings,
-            color: "text-slate-600 dark:text-slate-400",
-            bgColor: "bg-slate-100 dark:bg-slate-800",
-            activeBg: "bg-slate-700 text-white",
-            activePill: "bg-gradient-to-r from-slate-700 to-slate-800 text-white shadow-md shadow-slate-900/30 font-bold",
-            indicatorColor: "bg-white",
-          },
-        ]
-      : []),
+    {
+      label: "Settings",
+      href: "/portal/settings",
+      icon: Settings,
+      color: "text-slate-600 dark:text-slate-400",
+      bgColor: "bg-slate-100 dark:bg-slate-800",
+      activeBg: "bg-slate-700 text-white",
+      activePill: "bg-gradient-to-r from-slate-700 to-slate-800 text-white shadow-md shadow-slate-900/30 font-bold",
+      indicatorColor: "bg-white",
+    },
     ...(isSuperUser
       ? [
-          {
-            label: "Data Migration",
-            href: "/portal/upload",
-            icon: FileSpreadsheet,
-            color: "text-rose-600 dark:text-rose-400",
-            bgColor: "bg-rose-100 dark:bg-rose-950/40",
-            activeBg: "bg-rose-600 text-white",
-            activePill: "bg-gradient-to-r from-rose-600 to-amber-600 text-white shadow-md shadow-rose-900/30 font-bold",
-            indicatorColor: "bg-white",
-          },
-        ]
+        {
+          label: "Data Migration",
+          href: "/portal/upload",
+          icon: FileSpreadsheet,
+          color: "text-rose-600 dark:text-rose-400",
+          bgColor: "bg-rose-100 dark:bg-rose-950/40",
+          activeBg: "bg-rose-600 text-white",
+          activePill: "bg-gradient-to-r from-rose-600 to-amber-600 text-white shadow-md shadow-rose-900/30 font-bold",
+          indicatorColor: "bg-white",
+        },
+      ]
       : []),
   ];
 
@@ -153,7 +149,7 @@ export function AppShell({ children }: AppShellProps) {
       {/* Top Header Bar - Midnight Blue / Sapphire Gradient */}
       <header className="sticky top-0 z-40 bg-gradient-to-r from-slate-950 via-[#0b1b36] to-[#0c234a] text-white border-b border-blue-900/40 shadow-md transition-colors duration-200">
         <div className="w-full px-3.5 sm:px-6 lg:px-8 h-15 sm:h-16 flex items-center justify-between gap-3 sm:gap-4">
-          
+
           {/* Brand Logo & Mobile Menu Toggle */}
           <div className="flex items-center gap-2.5 sm:gap-3">
             <button
@@ -278,15 +274,14 @@ export function AppShell({ children }: AppShellProps) {
             {/* Staff Role Badge & Logout Button */}
             <div className="flex items-center gap-2 pl-2 sm:pl-3 border-l border-white/15 text-xs">
               <div
-                className={`w-7 h-7 rounded-full text-white font-bold flex items-center justify-center text-[10px] shadow-xs border border-white/20 ${
-                  isDeveloper
-                    ? "bg-purple-600 shadow-purple-500/30"
-                    : isSuperUser
+                className={`w-7 h-7 rounded-full text-white font-bold flex items-center justify-center text-[10px] shadow-xs border border-white/20 ${isDeveloper
+                  ? "bg-purple-600 shadow-purple-500/30"
+                  : isSuperUser
                     ? "bg-rose-500 shadow-rose-500/30"
                     : isAdmin
-                    ? "bg-indigo-600 shadow-indigo-500/30"
-                    : "bg-sky-500 shadow-sky-500/30"
-                }`}
+                      ? "bg-indigo-600 shadow-indigo-500/30"
+                      : "bg-sky-500 shadow-sky-500/30"
+                  }`}
               >
                 {isDeveloper ? "DEV" : isSuperUser ? "ROOT" : isAdmin ? "ADM" : "REC"}
               </div>
@@ -345,7 +340,7 @@ export function AppShell({ children }: AppShellProps) {
 
       {/* Full-width container with items-start for sticky sidebar */}
       <div className="flex-1 flex w-full px-3 sm:px-6 lg:px-8 py-3.5 sm:py-5 gap-6 items-start">
-        
+
         {/* Left Sidebar - Light Sky & Ice Blue Palette (Desktop) */}
         <aside className="hidden md:flex flex-col w-64 shrink-0 sticky top-20 z-20">
           <div className="bg-gradient-to-b from-sky-50/90 via-blue-50/70 to-sky-100/60 dark:bg-gradient-to-b dark:from-slate-900 dark:via-blue-950/20 dark:to-slate-900 text-slate-700 dark:text-slate-200 rounded-2xl border border-sky-200/80 dark:border-blue-900/40 p-3.5 space-y-3 shadow-md shadow-sky-900/5 transition-all min-h-[calc(100vh-6.5rem)] flex flex-col justify-between">
@@ -354,7 +349,7 @@ export function AppShell({ children }: AppShellProps) {
                 <span>Navigation</span>
                 <span className="w-1.5 h-1.5 rounded-full bg-sky-500 shadow-[0_0_6px_rgba(14,165,233,0.6)]" />
               </div>
-              
+
               <div className="space-y-1.5">
                 {navItems.map((item) => {
                   const Icon = item.icon;
@@ -367,17 +362,15 @@ export function AppShell({ children }: AppShellProps) {
                     <Link
                       key={item.href}
                       href={item.href}
-                      className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-150 ${
-                        isActive
-                          ? item.activePill
-                          : "text-slate-600 dark:text-slate-300 hover:text-sky-900 dark:hover:text-white hover:bg-sky-100/80 dark:hover:bg-blue-900/30"
-                      }`}
+                      className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-150 ${isActive
+                        ? item.activePill
+                        : "text-slate-600 dark:text-slate-300 hover:text-sky-900 dark:hover:text-white hover:bg-sky-100/80 dark:hover:bg-blue-900/30"
+                        }`}
                     >
                       <div className="flex items-center gap-3">
                         <div
-                          className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors shadow-2xs ${
-                            isActive ? "bg-white/20 text-white" : `${item.bgColor} ${item.color}`
-                          }`}
+                          className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors shadow-2xs ${isActive ? "bg-white/20 text-white" : `${item.bgColor} ${item.color}`
+                            }`}
                         >
                           <Icon className="w-4 h-4" />
                         </div>
@@ -399,9 +392,8 @@ export function AppShell({ children }: AppShellProps) {
               <div className="p-2.5 rounded-xl bg-sky-100/70 dark:bg-slate-800/70 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2 min-w-0">
                   <div
-                    className={`w-7 h-7 shrink-0 rounded-lg text-white font-bold flex items-center justify-center text-[10px] ${
-                      isDeveloper ? "bg-purple-600" : isSuperUser ? "bg-rose-600" : isAdmin ? "bg-indigo-600" : "bg-sky-600"
-                    }`}
+                    className={`w-7 h-7 shrink-0 rounded-lg text-white font-bold flex items-center justify-center text-[10px] ${isDeveloper ? "bg-purple-600" : isSuperUser ? "bg-rose-600" : isAdmin ? "bg-indigo-600" : "bg-sky-600"
+                      }`}
                   >
                     {isDeveloper ? "DEV" : isSuperUser ? "ROOT" : isAdmin ? "ADM" : "REC"}
                   </div>
@@ -458,8 +450,8 @@ export function AppShell({ children }: AppShellProps) {
                   </div>
                   <div className="flex items-center gap-1">
                     <ThemeToggle />
-                    <button 
-                      onClick={() => setMobileMenuOpen(false)} 
+                    <button
+                      onClick={() => setMobileMenuOpen(false)}
                       className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                     >
                       <X className="w-5 h-5" />
@@ -476,17 +468,15 @@ export function AppShell({ children }: AppShellProps) {
                         key={item.href}
                         href={item.href}
                         onClick={() => setMobileMenuOpen(false)}
-                        className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition ${
-                          isActive 
-                            ? `${item.activePill} border font-bold shadow-xs` 
-                            : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60"
-                        }`}
+                        className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition ${isActive
+                          ? `${item.activePill} border font-bold shadow-xs`
+                          : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60"
+                          }`}
                       >
                         <div className="flex items-center gap-2.5">
                           <div
-                            className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-                              isActive ? item.activeBg : `${item.bgColor} ${item.color}`
-                            }`}
+                            className={`w-7 h-7 rounded-lg flex items-center justify-center ${isActive ? item.activeBg : `${item.bgColor} ${item.color}`
+                              }`}
                           >
                             <Icon className="w-4 h-4" />
                           </div>
@@ -571,9 +561,8 @@ export function AppShell({ children }: AppShellProps) {
           {/* 1. Dashboard */}
           <Link
             href="/portal"
-            className={`flex flex-col items-center justify-center py-1 rounded-lg transition active:scale-95 ${
-              pathname === "/portal" ? "text-slate-900 dark:text-white font-bold" : "text-slate-500 dark:text-slate-400 font-medium"
-            }`}
+            className={`flex flex-col items-center justify-center py-1 rounded-lg transition active:scale-95 ${pathname === "/portal" ? "text-slate-900 dark:text-white font-bold" : "text-slate-500 dark:text-slate-400 font-medium"
+              }`}
           >
             <div className={`p-1 rounded-md ${pathname === "/portal" ? "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60" : ""}`}>
               <LayoutDashboard className="w-4.5 h-4.5" />
@@ -584,9 +573,8 @@ export function AppShell({ children }: AppShellProps) {
           {/* 2. Members */}
           <Link
             href="/portal/members"
-            className={`flex flex-col items-center justify-center py-1 rounded-lg transition active:scale-95 ${
-              pathname.startsWith("/portal/members") ? "text-slate-900 dark:text-white font-bold" : "text-slate-500 dark:text-slate-400 font-medium"
-            }`}
+            className={`flex flex-col items-center justify-center py-1 rounded-lg transition active:scale-95 ${pathname.startsWith("/portal/members") ? "text-slate-900 dark:text-white font-bold" : "text-slate-500 dark:text-slate-400 font-medium"
+              }`}
           >
             <div className={`p-1 rounded-md ${pathname.startsWith("/portal/members") ? "bg-blue-50 text-blue-600 dark:bg-blue-950/60" : ""}`}>
               <Users className="w-4.5 h-4.5" />
@@ -609,9 +597,8 @@ export function AppShell({ children }: AppShellProps) {
           {/* 4. Enquiries */}
           <Link
             href="/portal/enquiries"
-            className={`flex flex-col items-center justify-center py-1 rounded-lg transition active:scale-95 ${
-              pathname.startsWith("/portal/enquiries") ? "text-slate-900 dark:text-white font-bold" : "text-slate-500 dark:text-slate-400 font-medium"
-            }`}
+            className={`flex flex-col items-center justify-center py-1 rounded-lg transition active:scale-95 ${pathname.startsWith("/portal/enquiries") ? "text-slate-900 dark:text-white font-bold" : "text-slate-500 dark:text-slate-400 font-medium"
+              }`}
           >
             <div className={`p-1 rounded-md ${pathname.startsWith("/portal/enquiries") ? "bg-amber-50 text-amber-600 dark:bg-amber-950/60" : ""}`}>
               <UserPlus className="w-4.5 h-4.5" />
@@ -622,9 +609,8 @@ export function AppShell({ children }: AppShellProps) {
           {/* 5. Payments */}
           <Link
             href="/portal/payments"
-            className={`flex flex-col items-center justify-center py-1 rounded-lg transition active:scale-95 ${
-              pathname.startsWith("/portal/payments") ? "text-slate-900 dark:text-white font-bold" : "text-slate-500 dark:text-slate-400 font-medium"
-            }`}
+            className={`flex flex-col items-center justify-center py-1 rounded-lg transition active:scale-95 ${pathname.startsWith("/portal/payments") ? "text-slate-900 dark:text-white font-bold" : "text-slate-500 dark:text-slate-400 font-medium"
+              }`}
           >
             <div className={`p-1 rounded-md ${pathname.startsWith("/portal/payments") ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60" : ""}`}>
               <CreditCard className="w-4.5 h-4.5" />
@@ -637,7 +623,7 @@ export function AppShell({ children }: AppShellProps) {
       {/* Mobile Action Sheet Modal */}
       {mobileActionSheetOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150">
-          <div 
+          <div
             className="w-full max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 animate-in slide-in-from-bottom-5 duration-200"
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -645,7 +631,7 @@ export function AppShell({ children }: AppShellProps) {
                 <h3 className="font-bold text-base text-slate-900 dark:text-white">Quick Actions</h3>
                 <p className="text-xs text-slate-400 dark:text-slate-500">Choose an action to perform</p>
               </div>
-              <button 
+              <button
                 onClick={() => setMobileActionSheetOpen(false)}
                 className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"
               >

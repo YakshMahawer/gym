@@ -121,8 +121,8 @@ export async function updatePTSessions(ptId: string, completedSessions: number) 
       return sandboxStore.updatePTSessions(ptId, completedSessions);
     }
 
-    if (session?.role === "FRONTDESK") {
-      return { success: false, error: "Front Desk staff are not authorized to edit PT session counts." };
+    if (!session) {
+      return { success: false, error: "Unauthorized." };
     }
 
     const pt = await prisma.memberPT.findUnique({

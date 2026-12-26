@@ -57,8 +57,8 @@ interface PaymentsClientProps {
 
 export function PaymentsClient({ payments, dueSubscriptions, allMembers, otherPlans = [] }: PaymentsClientProps) {
   const router = useRouter();
-  const { canEdit, canDelete, isSuperUser, isAdmin } = useAuth();
-  const canSendWhatsApp = isSuperUser || isAdmin;
+  const { canEdit, canDelete, isSuperUser, isAdmin, isFrontDesk } = useAuth();
+  const canSendWhatsApp = isSuperUser || isAdmin || isFrontDesk;
 
   const [sendingWaId, setSendingWaId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"history" | "dues">("history");

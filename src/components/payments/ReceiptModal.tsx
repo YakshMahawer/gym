@@ -54,8 +54,8 @@ interface ReceiptModalProps {
 }
 
 export function ReceiptModal({ receipt, onClose, onEditPaymentDate }: ReceiptModalProps) {
-  const { isSuperUser, isAdmin } = useAuth();
-  const canSendWhatsApp = isSuperUser || isAdmin;
+  const { isSuperUser, isAdmin, isFrontDesk } = useAuth();
+  const canSendWhatsApp = isSuperUser || isAdmin || isFrontDesk;
 
   const [sendingWa, setSendingWa] = useState(false);
   const [waSentAt, setWaSentAt] = useState<string | Date | null>(

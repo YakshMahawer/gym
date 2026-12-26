@@ -283,14 +283,14 @@ export async function getWhatsAppStatusAction() {
 
 /**
  * 4. MANUAL TRIGGER: Send Welcome & Receipt template for a payment
- * STRICT REQUIREMENT: Only Admin and Superuser can trigger this! Desk Manager is forbidden.
+ * Allowed for: FRONTDESK, ADMIN, SUPERUSER
  */
 export async function sendReceiptWhatsAppAction(paymentId: string) {
   const session = await getSessionUser();
-  if (!session || (session.role !== "ADMIN" && session.role !== "SUPERUSER")) {
+  if (!session) {
     return {
       success: false,
-      error: "Access Denied: Only Admin and Superuser accounts can send WhatsApp receipts.",
+      error: "Unauthorized. Please log in.",
     };
   }
 

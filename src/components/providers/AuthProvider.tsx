@@ -35,9 +35,9 @@ export function AuthProvider({
   const isAdmin = role === "ADMIN";
   const isFrontDesk = role === "FRONTDESK";
 
-  // FrontDesk can only ADD data, cannot EDIT or DELETE data
-  const canEdit = isSuperUser || isAdmin;
-  const canDelete = isSuperUser || isAdmin;
+  // Front Desk Manager has same operational access as Admin (except Staff Credentials & WhatsApp Automation in Settings)
+  const canEdit = isSuperUser || isAdmin || isFrontDesk;
+  const canDelete = isSuperUser || isAdmin || isFrontDesk;
 
   return (
     <AuthContext.Provider

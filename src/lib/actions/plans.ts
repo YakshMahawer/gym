@@ -150,8 +150,8 @@ export async function createPlan(data: {
       return sandboxStore.createPlan(data);
     }
 
-    if (!user || (user.role !== "SUPERUSER" && user.role !== "ADMIN")) {
-      return { success: false, error: "Unauthorized. Admin access required." };
+    if (!user || (user.role !== "SUPERUSER" && user.role !== "ADMIN" && user.role !== "FRONTDESK")) {
+      return { success: false, error: "Unauthorized." };
     }
 
     if (!data.name?.trim()) {
@@ -211,8 +211,8 @@ export async function updatePlan(
       return sandboxStore.updatePlan(id, data);
     }
 
-    if (!user || (user.role !== "SUPERUSER" && user.role !== "ADMIN")) {
-      return { success: false, error: "Unauthorized. Admin access required." };
+    if (!user || (user.role !== "SUPERUSER" && user.role !== "ADMIN" && user.role !== "FRONTDESK")) {
+      return { success: false, error: "Unauthorized." };
     }
 
     const updateData: any = {};
@@ -259,8 +259,8 @@ export async function deletePlan(id: string) {
       return sandboxStore.deletePlan(id);
     }
 
-    if (!user || (user.role !== "SUPERUSER" && user.role !== "ADMIN")) {
-      return { success: false, error: "Unauthorized. Admin access required." };
+    if (!user || (user.role !== "SUPERUSER" && user.role !== "ADMIN" && user.role !== "FRONTDESK")) {
+      return { success: false, error: "Unauthorized." };
     }
 
     // Soft delete so historical subscriptions still reference the plan

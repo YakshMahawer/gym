@@ -379,14 +379,11 @@ export async function deletePayment(
       return sandboxStore.deletePayment(paymentId, options);
     }
 
-    if (!session || session.role === "FRONTDESK") {
-      return { success: false, error: "Front Desk staff are not authorized to delete payment receipts." };
+    if (!session) {
+      return { success: false, error: "Unauthorized." };
     }
 
     const deletePlan = Boolean(options?.deletePlan);
-    if (deletePlan && session.role !== "ADMIN" && session.role !== "SUPERUSER") {
-      return { success: false, error: "Only Admin or Super Admin can delete an assigned plan." };
-    }
 
     const payment = await prisma.payment.findUnique({
       where: { id: paymentId },
@@ -565,8 +562,8 @@ export async function updatePaymentDate(input: {
       return sandboxStore.updatePaymentDate(input);
     }
 
-    if (session?.role === "FRONTDESK") {
-      return { success: false, error: "Front Desk staff are not authorized to change payment dates." };
+    if (!session) {
+      return { success: false, error: "Unauthorized." };
     }
 
     const targetPayment = await prisma.payment.findUnique({
@@ -681,8 +678,8 @@ export async function updatePaymentDate(input: {
 export async function resequenceAllReceipts() {
   try {
     const session = await getSessionUser();
-    if (session?.role === "FRONTDESK") {
-      return { success: false, error: "Front Desk staff are not authorized to resequence receipts." };
+    if (!session) {
+      return { success: false, error: "Unauthorized." };
     }
 
     const payments = await prisma.payment.findMany({

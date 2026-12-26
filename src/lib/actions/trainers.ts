@@ -103,8 +103,8 @@ export async function createTrainer(data: {
       return sandboxStore.createTrainer(data);
     }
 
-    if (!user || (user.role !== "SUPERUSER" && user.role !== "ADMIN")) {
-      return { success: false, error: "Unauthorized. Admin access required." };
+    if (!user || (user.role !== "SUPERUSER" && user.role !== "ADMIN" && user.role !== "FRONTDESK")) {
+      return { success: false, error: "Unauthorized." };
     }
 
     if (!data.name?.trim()) {
@@ -150,8 +150,8 @@ export async function updateTrainer(
       return sandboxStore.updateTrainer(id, data);
     }
 
-    if (!user || (user.role !== "SUPERUSER" && user.role !== "ADMIN")) {
-      return { success: false, error: "Unauthorized. Admin access required." };
+    if (!user || (user.role !== "SUPERUSER" && user.role !== "ADMIN" && user.role !== "FRONTDESK")) {
+      return { success: false, error: "Unauthorized." };
     }
 
     const updateData: any = {};
@@ -187,8 +187,8 @@ export async function deleteTrainer(id: string) {
       return sandboxStore.deleteTrainer(id);
     }
 
-    if (!user || (user.role !== "SUPERUSER" && user.role !== "ADMIN")) {
-      return { success: false, error: "Unauthorized. Admin access required." };
+    if (!user || (user.role !== "SUPERUSER" && user.role !== "ADMIN" && user.role !== "FRONTDESK")) {
+      return { success: false, error: "Unauthorized." };
     }
 
     await prisma.trainer.update({

@@ -33,7 +33,7 @@ export function DeleteReceiptModal({
   onSuccess,
   payment,
 }: DeleteReceiptModalProps) {
-  const { isAdmin, isSuperUser } = useAuth();
+  const { isAdmin, isSuperUser, isFrontDesk } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deletePlan, setDeletePlan] = useState(false);
@@ -45,7 +45,7 @@ export function DeleteReceiptModal({
 
   if (!isOpen || !payment) return null;
 
-  const canDeletePlan = (isAdmin || isSuperUser) && Boolean(payment.subscriptionId || payment.ptId);
+  const canDeletePlan = (isAdmin || isSuperUser || isFrontDesk) && Boolean(payment.subscriptionId || payment.ptId);
   const linkedPlanName =
     payment.subscription?.planName ||
     payment.ptSubscription?.planName ||

@@ -54,8 +54,8 @@ export function AddPaymentModal({
   otherPlans = [],
   membersList = [],
 }: AddPaymentModalProps) {
-  const { isSuperUser, isAdmin } = useAuth();
-  const canSendWhatsApp = isSuperUser || isAdmin;
+  const { isSuperUser, isAdmin, isFrontDesk } = useAuth();
+  const canSendWhatsApp = isSuperUser || isAdmin || isFrontDesk;
 
   const dueMode = isDueCollection || Boolean(prefillMemberId);
 

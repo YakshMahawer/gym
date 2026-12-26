@@ -647,8 +647,8 @@ export async function updateMember(id: string, input: Partial<CreateMemberInput>
       return sandboxStore.updateMember(id, input);
     }
 
-    if (session?.role === "FRONTDESK") {
-      return { success: false, error: "Front Desk staff are not authorized to edit member details." };
+    if (!session) {
+      return { success: false, error: "Unauthorized." };
     }
 
     let finalMemberId: string | undefined = undefined;
@@ -756,8 +756,8 @@ export async function deleteMember(id: string) {
       return sandboxStore.deleteMember(id);
     }
 
-    if (session?.role === "FRONTDESK") {
-      return { success: false, error: "Front Desk staff are not authorized to delete member records." };
+    if (!session) {
+      return { success: false, error: "Unauthorized." };
     }
 
     const target = await prisma.member.findUnique({

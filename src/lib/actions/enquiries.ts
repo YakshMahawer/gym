@@ -148,8 +148,8 @@ export async function updateEnquiryStatus(id: string, status: EnquiryStatus, not
       return sandboxStore.updateEnquiryStatus(id, status, notes);
     }
 
-    if (session?.role === "FRONTDESK") {
-      return { success: false, error: "Front Desk staff are not authorized to update enquiries." };
+    if (!session) {
+      return { success: false, error: "Unauthorized." };
     }
 
     const enquiry = await prisma.enquiry.update({
@@ -192,8 +192,8 @@ export async function deleteEnquiry(id: string) {
       return sandboxStore.deleteEnquiry(id);
     }
 
-    if (session?.role === "FRONTDESK") {
-      return { success: false, error: "Front Desk staff are not authorized to delete enquiries." };
+    if (!session) {
+      return { success: false, error: "Unauthorized." };
     }
 
     await prisma.enquiry.delete({
