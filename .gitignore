@@ -28,3 +28,6 @@ next-env.d.ts
 # office temporary lock files
 ~$*
 **/~$*
+
+# local member image dumps
+/User Images/

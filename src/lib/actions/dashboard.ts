@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { addDays, endOfDay, subMonths } from "date-fns";
+import { addDays, endOfDay, subMonths, subDays } from "date-fns";
 import { sanitizeWhatsAppPhone } from "@/lib/whatsapp";
 import { getSessionUser } from "@/lib/auth";
 
@@ -251,6 +251,7 @@ export async function getDashboardData() {
   // Calculate upcoming birthdays & anniversaries within 7 days
   const upcomingEvents: Array<{
     id: string;
+    memberUuid: string;
     memberId: string;
     fullName: string;
     phone: string;
@@ -259,6 +260,7 @@ export async function getDashboardData() {
     isToday: boolean;
     daysUntil: number;
     detail?: string;
+    waAlert?: { state: "SENT" | "FAILED"; at: string } | null;
   }> = [];
 
   const currentYear = now.getFullYear();
@@ -272,6 +274,7 @@ export async function getDashboardData() {
       if (diffDays >= 0 && diffDays <= 7) {
         upcomingEvents.push({
           id: `${m.id}-bday`,
+          memberUuid: m.id,
           memberId: m.memberId,
           fullName: m.fullName,
           phone: m.phone,
@@ -291,6 +294,7 @@ export async function getDashboardData() {
       if (diffDays >= 0 && diffDays <= 7) {
         upcomingEvents.push({
           id: `${m.id}-anni`,
+          memberUuid: m.id,
           memberId: m.memberId,
           fullName: m.fullName,
           phone: m.phone,
@@ -372,6 +376,87 @@ export async function getDashboardData() {
 
   const totalOutstandingDue = (subDueAgg._sum.dueAmount || 0) + (ptDueAgg._sum.dueAmount || 0);
 
+  // Batch lookup recent WhatsApp status for Due, Expiring, and Events rows
+  const dueMemberIds = Array.from(new Set(combinedDueItems.map((i) => i.member.id)));
+  const expiringMemberIds = Array.from(new Set(combinedExpiringSoon.map((i) => i.member.id)));
+  const eventMemberIds = Array.from(new Set(upcomingEvents.map((e) => e.memberUuid)));
+  const relevantWaMemberIds = Array.from(new Set([...dueMemberIds, ...expiringMemberIds, ...eventMemberIds]));
+
+  const [recentWaLogs, pendingDueSchedules] = relevantWaMemberIds.length
+    ? await Promise.all([
+        prisma.whatsAppMessageLog.findMany({
+          where: {
+            memberId: { in: relevantWaMemberIds },
+            templateName: {
+              in: ["expiry_message", "today_expiry", "birthday_wish", "anniversary_wish", "payment_dues"],
+            },
+            createdAt: { gte: subDays(todayStart, 30) },
+          },
+          orderBy: { createdAt: "desc" },
+        }),
+        dueMemberIds.length
+          ? prisma.scheduledWhatsAppMessage.findMany({
+              where: {
+                memberId: { in: dueMemberIds },
+                templateName: "payment_dues",
+                status: "PENDING",
+              },
+              orderBy: { scheduledFor: "asc" },
+            })
+          : Promise.resolve([]),
+      ])
+    : [[], []];
+
+  const enrichedDueItems = combinedDueItems.map((item) => {
+    const sched = pendingDueSchedules.find((s) => s.memberId === item.member.id);
+    if (sched) {
+      return {
+        ...item,
+        waAlert: { state: "SCHEDULED" as const, at: sched.scheduledFor.toISOString() },
+      };
+    }
+    const log = recentWaLogs.find(
+      (l) => l.memberId === item.member.id && l.templateName === "payment_dues"
+    );
+    return {
+      ...item,
+      waAlert: log
+        ? { state: (log.status === "SUCCESS" ? "SENT" : "FAILED") as "SENT" | "FAILED", at: log.createdAt.toISOString() }
+        : null,
+    };
+  });
+
+  const enrichedExpiringSoon = combinedExpiringSoon.map((item) => {
+    const log = recentWaLogs.find(
+      (l) =>
+        l.memberId === item.member.id &&
+        (l.templateName === "expiry_message" || l.templateName === "today_expiry") &&
+        new Date(l.createdAt).getTime() >= subDays(todayStart, 14).getTime()
+    );
+    return {
+      ...item,
+      waAlert: log
+        ? { state: (log.status === "SUCCESS" ? "SENT" : "FAILED") as "SENT" | "FAILED", at: log.createdAt.toISOString() }
+        : null,
+    };
+  });
+
+  const enrichedUpcomingEvents = upcomingEvents.map((ev) => {
+    const tpl = ev.type === "Birthday" ? "birthday_wish" : "anniversary_wish";
+    const log = recentWaLogs.find(
+      (l) =>
+        l.memberId === ev.memberUuid &&
+        l.templateName === tpl &&
+        new Date(l.createdAt).getTime() >= subDays(todayStart, 14).getTime()
+    );
+    return {
+      ...ev,
+      waAlert: log
+        ? { state: (log.status === "SUCCESS" ? "SENT" : "FAILED") as "SENT" | "FAILED", at: log.createdAt.toISOString() }
+        : null,
+    };
+  });
+
   return {
     metrics: {
       sold: {
@@ -391,7 +476,7 @@ export async function getDashboardData() {
       },
       totalDue: totalOutstandingDue,
     },
-    dueSubscriptions: combinedDueItems,
+    dueSubscriptions: enrichedDueItems,
     pendingFollowUps: await (async () => {
       const followupEnquiryIds = pendingFollowUps.map((e) => e.id);
       const scheduledMsgs = await prisma.scheduledWhatsAppMessage.findMany({
@@ -431,8 +516,8 @@ export async function getDashboardData() {
       });
     })(),
     recentMembers,
-    expiringSoon: combinedExpiringSoon,
+    expiringSoon: enrichedExpiringSoon,
     expiredMembers,
-    upcomingEvents,
+    upcomingEvents: enrichedUpcomingEvents,
   };
 }

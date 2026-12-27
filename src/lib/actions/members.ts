@@ -467,7 +467,129 @@ export async function getMemberById(id: string) {
       member.memberId = normalizeMemberId(member.memberId);
     }
 
-    return member;
+    // Fetch latest WhatsApp message logs & pending schedules for subtle UI status indicators
+    const [waLogs, waScheduled] = await Promise.all([
+      prisma.whatsAppMessageLog.findMany({
+        where: { memberId: member.id },
+        orderBy: { createdAt: "desc" },
+        take: 40,
+      }),
+      prisma.scheduledWhatsAppMessage.findMany({
+        where: { memberId: member.id, status: { in: ["PENDING", "FAILED"] } },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      }),
+    ]);
+
+    const activeSub = member.subscriptions?.[0] || null;
+    const cycleStartMs = activeSub
+      ? Math.min(new Date(activeSub.createdAt).getTime(), new Date(activeSub.startDate).getTime())
+      : Date.now() - 30 * 24 * 60 * 60 * 1000;
+
+    const currentYearIst = new Intl.DateTimeFormat("en-IN", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+    }).format(new Date());
+
+    const getYearIst = (d: Date) =>
+      new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", year: "numeric" }).format(d);
+
+    const pickLogStatus = (templates: string[], sinceMs: number) => {
+      const relevant = waLogs.filter(
+        (l) => templates.includes(l.templateName) && new Date(l.createdAt).getTime() >= sinceMs
+      );
+      const successLog = relevant.find((l) => l.status === "SUCCESS");
+      if (successLog) {
+        return {
+          state: "SENT" as const,
+          at: successLog.createdAt.toISOString(),
+          triggerType: successLog.triggerType,
+        };
+      }
+      const failedLog = relevant.find((l) => l.status === "FAILED");
+      if (failedLog) {
+        return {
+          state: "FAILED" as const,
+          at: failedLog.createdAt.toISOString(),
+          triggerType: failedLog.triggerType,
+          error: failedLog.response || undefined,
+        };
+      }
+      return null;
+    };
+
+    const expiryStatus = activeSub ? pickLogStatus(["expiry_message", "today_expiry"], cycleStartMs) : null;
+
+    let extensionStatus: {
+      state: "SENT" | "SCHEDULED" | "FAILED";
+      at: string;
+      triggerType?: string;
+      error?: string;
+    } | null = activeSub ? pickLogStatus(["membership_extension_reminder"], cycleStartMs) : null;
+
+    if (!extensionStatus && activeSub) {
+      const pendingExt = waScheduled.find(
+        (s) =>
+          s.templateName === "membership_extension_reminder" &&
+          s.status === "PENDING" &&
+          (!s.subscriptionId || s.subscriptionId === activeSub.id)
+      );
+      if (pendingExt) {
+        extensionStatus = {
+          state: "SCHEDULED",
+          at: pendingExt.scheduledFor.toISOString(),
+        };
+      }
+    }
+
+    const totalMemberDue =
+      (member.subscriptions || []).reduce((acc, s) => acc + (s.dueAmount || 0), 0) +
+      (member.ptSubscriptions || []).reduce((acc, pt) => acc + (pt.dueAmount || 0), 0);
+
+    let dueStatus: {
+      state: "SENT" | "SCHEDULED" | "FAILED";
+      at: string;
+      triggerType?: string;
+      error?: string;
+    } | null = null;
+
+    if (totalMemberDue > 0) {
+      const pendingDue = waScheduled.find(
+        (s) => s.templateName === "payment_dues" && s.status === "PENDING"
+      );
+      if (pendingDue) {
+        dueStatus = {
+          state: "SCHEDULED",
+          at: pendingDue.scheduledFor.toISOString(),
+        };
+      } else {
+        dueStatus = pickLogStatus(["payment_dues"], Date.now() - 30 * 24 * 60 * 60 * 1000);
+      }
+    }
+
+    const bdayLog = waLogs.find(
+      (l) =>
+        l.templateName === "birthday_wish" &&
+        l.status === "SUCCESS" &&
+        getYearIst(new Date(l.createdAt)) === currentYearIst
+    );
+    const anniLog = waLogs.find(
+      (l) =>
+        l.templateName === "anniversary_wish" &&
+        l.status === "SUCCESS" &&
+        getYearIst(new Date(l.createdAt)) === currentYearIst
+    );
+
+    return {
+      ...member,
+      waStatus: {
+        expiry: expiryStatus,
+        extension: extensionStatus,
+        due: dueStatus,
+        birthday: bdayLog ? { state: "SENT" as const, at: bdayLog.createdAt.toISOString() } : null,
+        anniversary: anniLog ? { state: "SENT" as const, at: anniLog.createdAt.toISOString() } : null,
+      },
+    };
   } catch (error) {
     console.error("Failed to fetch member by id:", error);
     return null;

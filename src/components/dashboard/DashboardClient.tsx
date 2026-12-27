@@ -21,6 +21,7 @@ import {
   ShieldAlert,
   MessageSquare,
   Check,
+  AlertCircle,
 } from "lucide-react";
 import { formatINR, formatDate, formatDateTime, getFirstName } from "@/lib/utils";
 import { AddPaymentModal } from "@/components/modals/AddPaymentModal";
@@ -49,6 +50,7 @@ interface DashboardDataProps {
         fullName: string;
         phone: string;
       };
+      waAlert?: { state: "SCHEDULED" | "SENT" | "FAILED"; at: string } | null;
     }>;
     pendingFollowUps: Array<{
       id: string;
@@ -81,6 +83,7 @@ interface DashboardDataProps {
         fullName: string;
         phone: string;
       };
+      waAlert?: { state: "SENT" | "FAILED"; at: string } | null;
     }>;
     expiredMembers: Array<{
       id: string;
@@ -103,6 +106,7 @@ interface DashboardDataProps {
       isToday: boolean;
       daysUntil: number;
       detail?: string;
+      waAlert?: { state: "SENT" | "FAILED"; at: string } | null;
     }>;
   };
 }
@@ -114,6 +118,41 @@ export function DashboardClient({ data }: DashboardDataProps) {
 
   // Payment modal state
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+
+  const renderWaIcon = (
+    alert: { state: "SCHEDULED" | "SENT" | "FAILED"; at: string } | null | undefined,
+    label: string
+  ) => {
+    if (!alert) return null;
+    if (alert.state === "SENT") {
+      return (
+        <span
+          className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 shrink-0"
+          title={`${label}: Sent on ${formatDate(alert.at)}`}
+        >
+          <Check className="w-2.5 h-2.5" strokeWidth={2.75} />
+        </span>
+      );
+    }
+    if (alert.state === "SCHEDULED") {
+      return (
+        <span
+          className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-amber-100 text-amber-700 shrink-0"
+          title={`${label}: Scheduled for ${formatDate(alert.at)}`}
+        >
+          <Clock className="w-2.5 h-2.5" />
+        </span>
+      );
+    }
+    return (
+      <span
+        className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-rose-100 text-rose-700 shrink-0"
+        title={`${label}: Failed on ${formatDate(alert.at)}`}
+      >
+        <AlertCircle className="w-2.5 h-2.5" />
+      </span>
+    );
+  };
   const [selectedDueMember, setSelectedDueMember] = useState<{
     id: string;
     name: string;
@@ -495,6 +534,7 @@ export function DashboardClient({ data }: DashboardDataProps) {
                           >
                             <MessageSquare className="w-3.5 h-3.5 text-rose-600" />
                             <span>Due Alert</span>
+                            {renderWaIcon(sub.waAlert, "Due Reminder")}
                           </button>
                         )}
 
@@ -582,6 +622,7 @@ export function DashboardClient({ data }: DashboardDataProps) {
                                 >
                                   <MessageSquare className="w-3.5 h-3.5 text-rose-600" />
                                   <span>Due Alert</span>
+                                  {renderWaIcon(sub.waAlert, "Due Reminder")}
                                 </button>
                               )}
 
@@ -653,15 +694,18 @@ export function DashboardClient({ data }: DashboardDataProps) {
                         </div>
                       </div>
 
-                      {evt.isToday ? (
-                        <span className="px-2 py-0.5 bg-purple-50 text-purple-700 text-[10px] font-bold rounded-md border border-purple-200">
-                          Today 🎉
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-medium rounded-md">
-                          In {evt.daysUntil}d
-                        </span>
-                      )}
+                      <div className="flex items-center gap-1.5">
+                        {renderWaIcon(evt.waAlert, `${evt.type} Wish`)}
+                        {evt.isToday ? (
+                          <span className="px-2 py-0.5 bg-purple-50 text-purple-700 text-[10px] font-bold rounded-md border border-purple-200">
+                            Today
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-medium rounded-md">
+                            In {evt.daysUntil}d
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
@@ -1116,8 +1160,9 @@ export function DashboardClient({ data }: DashboardDataProps) {
                             {item.member.memberId} • {item.member.phone}
                           </span>
                         </div>
-                        <span className="text-xs font-bold text-rose-600">
-                          {formatDate(item.endDate)}
+                        <span className="text-xs font-bold text-rose-600 inline-flex items-center gap-1.5">
+                          {renderWaIcon(item.waAlert, "Expiry Alert")}
+                          <span>{formatDate(item.endDate)}</span>
                         </span>
                       </div>
 
@@ -1178,7 +1223,10 @@ export function DashboardClient({ data }: DashboardDataProps) {
                           </td>
                           <td className="py-3 px-3 font-medium text-slate-600">{item.planName}</td>
                           <td className="py-3 px-3 font-semibold text-rose-600">
-                            {formatDate(item.endDate)}
+                            <span className="inline-flex items-center gap-1.5">
+                              <span>{formatDate(item.endDate)}</span>
+                              {renderWaIcon(item.waAlert, "Expiry Alert")}
+                            </span>
                           </td>
                           <td className="py-3 px-3 text-right">
                             <div className="flex items-center justify-end gap-1.5">

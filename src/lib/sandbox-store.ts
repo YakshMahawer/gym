@@ -922,6 +922,7 @@ class SandboxStore {
       subscriptions,
       ptSubscriptions,
       payments,
+      waStatus: null,
     };
   }
 

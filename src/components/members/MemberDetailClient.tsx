@@ -31,6 +31,8 @@ import {
   User,
   Check,
   X,
+  AlertCircle,
+  Cake,
 } from "lucide-react";
 import { formatINR, formatDate, formatDateTime, calculateDaysRemaining } from "@/lib/utils";
 import { AddPaymentModal } from "@/components/modals/AddPaymentModal";
@@ -357,6 +359,42 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
     Boolean(member.qOtherHealthIssues);
 
   const totalDuesAll = dueAmount + ptDueAmount;
+  const waStatus = member.waStatus || {};
+
+  const renderWaSymbol = (
+    status: { state: "SENT" | "SCHEDULED" | "FAILED"; at: string; error?: string } | null | undefined,
+    label: string
+  ) => {
+    if (!status) return null;
+    if (status.state === "SENT") {
+      return (
+        <span
+          className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-100 text-emerald-700"
+          title={`${label}: Sent on ${formatDate(status.at)}`}
+        >
+          <Check className="w-2.5 h-2.5" strokeWidth={2.75} />
+        </span>
+      );
+    }
+    if (status.state === "SCHEDULED") {
+      return (
+        <span
+          className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-amber-100 text-amber-700"
+          title={`${label}: Scheduled for ${formatDate(status.at)}`}
+        >
+          <Clock className="w-2.5 h-2.5" />
+        </span>
+      );
+    }
+    return (
+      <span
+        className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-rose-100 text-rose-700"
+        title={`${label}: Failed on ${formatDate(status.at)}${status.error ? ` (${status.error})` : ""}`}
+      >
+        <AlertCircle className="w-2.5 h-2.5" />
+      </span>
+    );
+  };
 
   return (
     <div className="space-y-5">
@@ -400,6 +438,26 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
                   <span>{isPTOngoing ? "PT Active" : "PT Expired"}</span>
                 </span>
               )}
+
+              {waStatus.birthday?.state === "SENT" && (
+                <span
+                  className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200 inline-flex items-center gap-1"
+                  title={`Birthday wish sent on ${formatDate(waStatus.birthday.at)}`}
+                >
+                  <Cake className="w-3 h-3" />
+                  <Check className="w-2.5 h-2.5 text-emerald-600" strokeWidth={2.75} />
+                </span>
+              )}
+
+              {waStatus.anniversary?.state === "SENT" && (
+                <span
+                  className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-pink-50 text-pink-700 border border-pink-200 inline-flex items-center gap-1"
+                  title={`Anniversary wish sent on ${formatDate(waStatus.anniversary.at)}`}
+                >
+                  <Heart className="w-3 h-3" />
+                  <Check className="w-2.5 h-2.5 text-emerald-600" strokeWidth={2.75} />
+                </span>
+              )}
             </div>
             <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5">
               Enrolled: {formatDate(member.enrollDate)} • Trainer: {latestPT?.trainerName || member.representative || "None"}
@@ -430,6 +488,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
             >
               <Gift className="w-3.5 h-3.5 text-emerald-700" />
               <span>Extension Offer</span>
+              {renderWaSymbol(waStatus.extension, "Extension Offer")}
             </button>
           )}
 
@@ -442,6 +501,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
           >
             <Clock className="w-3.5 h-3.5 text-slate-600" />
             <span>Send Expiry Alert</span>
+            {renderWaSymbol(waStatus.expiry, "Expiry Alert")}
           </button>
 
           {/* PT Add-on / Renew PT Button */}
@@ -463,6 +523,7 @@ export function MemberDetailClient({ member, plans }: MemberDetailClientProps) {
             >
               <MessageSquare className="w-3.5 h-3.5 text-rose-600" />
               <span>Due Alert</span>
+              {renderWaSymbol(waStatus.due, "Due Alert")}
             </button>
           )}
 
