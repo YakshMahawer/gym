@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { formatRS, formatDate, formatDateTime } from "@/lib/utils";
 import { ReceiptModal } from "@/components/payments/ReceiptModal";
-import { exportToExcel } from "@/lib/export-excel";
+import { exportToExcel, exportCALedgerExcel } from "@/lib/export-excel";
 import { Pagination } from "@/components/ui/Pagination";
 
 interface PlanItem {
@@ -216,22 +216,10 @@ export function ReportsClient({ data }: ReportsClientProps) {
 
   // Download Excel Export handlers
   const handleExportLedgerExcel = () => {
-    exportToExcel({
+    exportCALedgerExcel({
       data: filteredLedger,
       fileName: "Concept1Gym_Collections_Ledger",
-      sheetName: "Collections Ledger",
-      columns: [
-        { header: "Receipt Number", accessor: (t) => t.receiptNo },
-        { header: "Invoice Number", accessor: (t) => t.invoiceNo },
-        { header: "Payment Date", accessor: (t) => formatDate(t.paymentDate) },
-        { header: "Member ID", accessor: (t) => t.member.memberId },
-        { header: "Member Name", accessor: (t) => t.member.fullName },
-        { header: "Phone", accessor: (t) => t.member.phone },
-        { header: "Package / Purpose", accessor: (t) => t.planName },
-        { header: "Payment Mode", accessor: (t) => t.paymentMethod },
-        { header: "Amount Paid (Rs.)", accessor: (t) => t.amount },
-        { header: "Remarks / Notes", accessor: (t) => t.notes || "" },
-      ],
+      sheetName: "Collections",
     });
   };
 

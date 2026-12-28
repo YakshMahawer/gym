@@ -1,6 +1,22 @@
+import fs from "fs";
+import path from "path";
 import { jsPDF } from "jspdf";
 import { prisma } from "@/lib/prisma";
 import { formatDate, formatInvoiceNo } from "@/lib/utils";
+
+let cachedLogoDataUrl: string | null | undefined;
+
+function getGymLogoDataUrl(): string | null {
+  if (cachedLogoDataUrl !== undefined) return cachedLogoDataUrl;
+  try {
+    const logoPath = path.join(process.cwd(), "public", "icons", "logo.jpg");
+    const buf = fs.readFileSync(logoPath);
+    cachedLogoDataUrl = `data:image/jpeg;base64,${buf.toString("base64")}`;
+  } catch {
+    cachedLogoDataUrl = null;
+  }
+  return cachedLogoDataUrl;
+}
 
 export interface ReceiptPdfData {
   invoiceNo: string;
@@ -59,17 +75,26 @@ export function buildReceiptPdfDocument(data: ReceiptPdfData): Uint8Array {
   doc.setFillColor(15, 23, 42); // slate-900
   doc.rect(0, 0, 210, 36, "F");
 
+  const logoDataUrl = getGymLogoDataUrl();
+  const titleX = logoDataUrl ? 43 : 15;
+
+  if (logoDataUrl) {
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(15, 6.5, 23, 23, 3, 3, "F");
+    doc.addImage(logoDataUrl, "JPEG", 16.5, 8, 20, 20);
+  }
+
   // Gym Branded Title
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(20);
   doc.setFont("helvetica", "bold");
-  doc.text("CONCEPT 1 GYM", 15, 16);
+  doc.text("CONCEPT 1 GYM", titleX, 16);
 
   doc.setFontSize(7.5);
   doc.setFont("helvetica", "normal");
   doc.setTextColor(203, 213, 225);
-  doc.text("1st floor, Dream Iconia, near Hans Party Plot, Manjalpur, Vadodara, Gujarat 390011", 15, 23.5);
-  doc.text("GSTIN: 24AALFC1929P1Z2  |  Composition Scheme (No tax collected on bill)", 15, 29);
+  doc.text("1st floor, Dream Iconia, near Hans Party Plot, Manjalpur, Vadodara, Gujarat 390011", titleX, 23.5);
+  doc.text("GSTIN: 24AALFC1929P1Z2  |  Composition Scheme (No tax collected on bill)", titleX, 29);
 
   // 2. Receipt Meta Banner
   doc.setFillColor(248, 250, 252); // slate-50

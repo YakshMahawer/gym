@@ -152,17 +152,24 @@ export function ReceiptModal({ receipt, onClose, onEditPaymentDate }: ReceiptMod
         <div className="p-6 sm:p-8 space-y-5 text-slate-900 font-sans overflow-y-auto flex-1 print:overflow-visible print:p-0">
 
           {/* Top Header */}
-          <div className="flex items-start justify-between pb-4 border-b border-slate-200/80">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase">
-                Concept 1 Gym
-              </h1>
-              <p className="text-xs text-slate-600 mt-0.5">
-                1st floor, Dream Iconia, near Hans Party Plot, Manjalpur, Vadodara, Gujarat 390011
-              </p>
-              <p className="text-[11px] font-semibold text-slate-700 mt-0.5">
-                GSTIN: <span className="font-mono">24AALFC1929P1Z2</span> • Composition Scheme
-              </p>
+          <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-200/80">
+            <div className="flex items-center gap-3">
+              <img
+                src="/icons/logo.jpg"
+                alt="Concept 1 Gym Logo"
+                className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-contain border border-slate-200 bg-white p-0.5 shrink-0"
+              />
+              <div>
+                <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase">
+                  Concept 1 Gym
+                </h1>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  1st floor, Dream Iconia, near Hans Party Plot, Manjalpur, Vadodara, Gujarat 390011
+                </p>
+                <p className="text-[11px] font-semibold text-slate-700 mt-0.5">
+                  GSTIN: <span className="font-mono">24AALFC1929P1Z2</span> • Composition Scheme
+                </p>
+              </div>
             </div>
 
             <div className="flex items-center gap-1 print:hidden">
