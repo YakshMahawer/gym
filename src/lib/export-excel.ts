@@ -159,6 +159,7 @@ export function exportCALedgerExcel({
   let prevDateKey = "";
   let maxNameLen = 20;
   let maxDurationLen = 12;
+  let totalAmount = 0;
 
   enriched.forEach((entry, idx) => {
     if (idx > 0 && entry.sortKey !== prevDateKey) {
@@ -171,12 +172,19 @@ export function exportCALedgerExcel({
     const duration = formatCADuration(entry.item);
     const mode = formatCAMode(entry.item.paymentMethod);
     const amt = Number(entry.item.amount) || 0;
+    totalAmount += amt;
 
     if (name.length > maxNameLen) maxNameLen = Math.min(40, name.length);
     if (duration.length > maxDurationLen) maxDurationLen = Math.min(30, duration.length);
 
     aoa.push([entry.recVal, entry.display, name, duration, mode, amt]);
   });
+
+  // Add 2 blank rows followed by final TOTAL row
+  aoa.push(["", "", "", "", "", ""]);
+  aoa.push(["", "", "", "", "", ""]);
+  const totalRowIdx = aoa.length;
+  aoa.push(["", "", "TOTAL", "", "", totalAmount]);
 
   const worksheet = XLSX.utils.aoa_to_sheet(aoa);
 
@@ -200,13 +208,25 @@ export function exportCALedgerExcel({
     border: thinBorder,
   };
 
+  const totalStyle = {
+    font: { name: "Cambria", sz: 11, bold: true, color: { rgb: "000000" } },
+    alignment: { horizontal: "center", vertical: "center" },
+    border: thinBorder,
+  };
+
   for (let r = 0; r < aoa.length; r++) {
     for (let c = 0; c < headers.length; c++) {
       const addr = XLSX.utils.encode_cell({ r, c });
       if (!worksheet[addr]) {
         worksheet[addr] = { t: "s", v: "" };
       }
-      worksheet[addr].s = r === 0 ? headerStyle : cellStyle;
+      if (r === 0) {
+        worksheet[addr].s = headerStyle;
+      } else if (r === totalRowIdx) {
+        worksheet[addr].s = c === 5 ? { ...totalStyle, numFmt: "#,##0" } : totalStyle;
+      } else {
+        worksheet[addr].s = cellStyle;
+      }
     }
   }
 
